@@ -2,7 +2,7 @@ import type { PRNGType } from 'fast-prng-wasm';
 import type { GeneratorDescriptor } from './types';
 import { libraryDescriptor, LIBRARY_ORDER } from './library';
 import { mathRandomDescriptor } from './builtin';
-import { randuDescriptor, smallLcgDescriptor } from './villains';
+import { randuDescriptor, smallLcgDescriptor, tinyLcgDescriptor } from './villains';
 
 /** The five library generators, in display order. */
 export const LIBRARY_DESCRIPTORS: readonly GeneratorDescriptor[] = LIBRARY_ORDER.map(libraryDescriptor);
@@ -14,7 +14,7 @@ export const COMPARISON_DESCRIPTORS: readonly GeneratorDescriptor[] = [
 ];
 
 /** The deliberately broken generators, used only in the quality section. */
-export const VILLAIN_DESCRIPTORS: readonly GeneratorDescriptor[] = [randuDescriptor, smallLcgDescriptor];
+export const VILLAIN_DESCRIPTORS: readonly GeneratorDescriptor[] = [randuDescriptor, smallLcgDescriptor, tinyLcgDescriptor];
 
 /** Everything selectable, keyed by id for quick lookup. */
 export const ALL_DESCRIPTORS: readonly GeneratorDescriptor[] = [

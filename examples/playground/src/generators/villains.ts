@@ -62,6 +62,32 @@ class SmallLcgStream implements GeneratorStream {
   }
 }
 
+// --- Tiny-modulus LCG: a picket-fence histogram --------------------------------
+// A full-period LCG with a minuscule modulus (Hull–Dobell satisfied) visits ALL
+// of its m values uniformly — but there are only m of them, so its histogram is a
+// comb of m spikes with empty gaps: "this generator can only ever produce 16
+// distinct numbers." The crudest, most visible kind of failure — the only kind a
+// 1-D histogram can catch.
+const TINY_MULTIPLIER = 5;
+const TINY_INCREMENT = 1;
+const TINY_MODULUS = 16; // 2^4 — only 16 possible outputs
+
+class TinyLcgStream implements GeneratorStream {
+  readonly descriptor: GeneratorDescriptor;
+  private state: number;
+
+  constructor(descriptor: GeneratorDescriptor, seed: bigint | null) {
+    this.descriptor = descriptor;
+    const raw = seed === null ? 1n : seed % BigInt(TINY_MODULUS);
+    this.state = Number(raw < 0n ? raw + BigInt(TINY_MODULUS) : raw);
+  }
+
+  float(): number {
+    this.state = (TINY_MULTIPLIER * this.state + TINY_INCREMENT) % TINY_MODULUS;
+    return this.state / TINY_MODULUS;
+  }
+}
+
 export const randuDescriptor: GeneratorDescriptor = {
   id: 'RANDU',
   label: 'RANDU (broken)',
@@ -82,8 +108,22 @@ export const smallLcgDescriptor: GeneratorDescriptor = {
   create: (opts: StreamOptions = {}): GeneratorStream => new SmallLcgStream(smallLcgDescriptor, opts.seed ?? null),
 };
 
-/** Parameters exposed for the quality panel's lattice/plane verification. */
+export const tinyLcgDescriptor: GeneratorDescriptor = {
+  id: 'TinyLCG',
+  label: 'Tiny LCG (broken)',
+  family: 'villain',
+  seedable: true,
+  simd: false,
+  note: `Modulus ${TINY_MODULUS} — only ${TINY_MODULUS} distinct outputs, ever.`,
+  create: (opts: StreamOptions = {}): GeneratorStream => new TinyLcgStream(tinyLcgDescriptor, opts.seed ?? null),
+};
+
+/** Parameters exposed for the quality panel's lattice/plane/histogram captions. */
 export const VILLAIN_PARAMS = {
   randu: { multiplier: RANDU_MULTIPLIER, modulus: RANDU_MODULUS },
   smallLcg: { multiplier: LCG_MULTIPLIER, increment: LCG_INCREMENT, modulus: LCG_MODULUS },
+  tinyLcg: { multiplier: TINY_MULTIPLIER, increment: TINY_INCREMENT, modulus: TINY_MODULUS },
 } as const;
+
+/** Consecutive-pair count that lands on the small LCG's lattice (its full period). */
+export const SMALL_LCG_LINES = LCG_MULTIPLIER; // pairs fall on `a` lines of slope a
