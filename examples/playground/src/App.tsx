@@ -3,6 +3,7 @@ import { Section } from './components/Section';
 import { ComingSoon } from './components/ComingSoon';
 import { FormatsPanel } from './components/FormatsPanel';
 import { ThroughputPanel } from './components/ThroughputPanel';
+import { ReproducibilityPanel } from './components/ReproducibilityPanel';
 
 export function App() {
   return (
@@ -32,7 +33,7 @@ export function App() {
           badge="①"
           title="Same seed, same world"
           tagline="Reproducibility — a seed pins the exact stream, every run, every machine."
-          body={<ComingSoon what="a seeded generative scene rendered side by side" />}
+          body={<ReproducibilityPanel />}
         />
 
         <Section
