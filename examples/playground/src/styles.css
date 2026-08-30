@@ -246,6 +246,23 @@ input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
   .worlds { grid-template-columns: 1fr; }
 }
 
+/* --- Parallel Monte Carlo --- */
+.parallel__readout { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem 2.5rem; margin: 1.25rem 0 1rem; }
+.parallel__pi-value { font-size: 2rem; font-weight: 600; line-height: 1.1; }
+.parallel__stats { display: flex; gap: 1.75rem; flex-wrap: wrap; }
+.parallel__stats > div { display: flex; flex-direction: column; }
+.parallel__stats strong { font-size: 1.1rem; }
+
+.parallel__progress { height: 0.5rem; background: var(--bg-sunken); border-radius: 999px; overflow: hidden; margin: 0.5rem 0 1rem; }
+.parallel__progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.2s ease; }
+
+.parallel__workers { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.75rem; }
+.parallel__worker { display: grid; grid-template-columns: 2.5rem 1fr 4.5rem; align-items: center; gap: 0.6rem; }
+.parallel__worker-label { font-size: 0.8rem; color: var(--fg-muted); font-family: var(--mono); }
+.parallel__worker-track { height: 0.7rem; background: var(--bg-sunken); border-radius: 999px; overflow: hidden; }
+.parallel__worker-fill { height: 100%; background: color-mix(in srgb, var(--accent) 70%, var(--bg-sunken)); border-radius: 999px; transition: width 0.2s ease; }
+.parallel__worker-count { font-size: 0.78rem; text-align: right; color: var(--fg-muted); }
+
 /* --- Footer --- */
 .app__footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--fg-muted); font-size: 0.9rem; }
 

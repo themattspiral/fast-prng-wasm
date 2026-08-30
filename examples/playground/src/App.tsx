@@ -4,6 +4,7 @@ import { ComingSoon } from './components/ComingSoon';
 import { FormatsPanel } from './components/FormatsPanel';
 import { ThroughputPanel } from './components/ThroughputPanel';
 import { ReproducibilityPanel } from './components/ReproducibilityPanel';
+import { ParallelPanel } from './components/ParallelPanel';
 
 export function App() {
   return (
@@ -40,7 +41,7 @@ export function App() {
           badge="②"
           title="Parallel, reproducible streams"
           tagline="Many workers, non-overlapping streams, an aggregate result that reproduces run-to-run."
-          body={<ComingSoon what="a browser port of the parallel Monte Carlo π demo" />}
+          body={<ParallelPanel />}
         />
 
         <Section
