@@ -191,6 +191,40 @@ input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
 
 .coming-soon { color: var(--fg-muted); font-style: italic; padding: 1rem 0; }
 
+/* --- Throughput / bar chart --- */
+.throughput__chart { margin: 1.25rem 0; }
+.throughput__title { margin: 0 0 0.2rem; font-size: 1rem; }
+.throughput__title code { background: var(--bg-sunken); padding: 0.05em 0.3em; border-radius: 4px; font-size: 0.9em; }
+.throughput__sub { margin: 0 0 0.75rem; max-width: 70ch; }
+
+.barchart { display: flex; flex-direction: column; gap: 0.4rem; }
+.barchart__row { display: grid; grid-template-columns: 12.5rem 1fr; align-items: center; gap: 0.75rem; }
+.barchart__label { font-size: 0.85rem; text-align: right; color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barchart__track { background: var(--bg-sunken); border-radius: 6px; height: 1.6rem; position: relative; overflow: hidden; }
+.barchart__fill {
+  height: 100%;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.5rem;
+  min-width: 2.5rem;
+  transition: width 0.35s ease;
+}
+.barchart__fill--primary { background: var(--accent); }
+.barchart__fill--muted { background: color-mix(in srgb, var(--accent) 45%, var(--bg-sunken)); }
+.barchart__fill--baseline { background: var(--fg-muted); }
+.barchart__fill--villain { background: var(--villain); }
+.barchart__value { font-family: var(--mono); font-size: 0.8rem; color: var(--accent-fg); white-space: nowrap; }
+.barchart__fill--muted .barchart__value, .barchart__fill--baseline .barchart__value { color: var(--bg-raised); }
+.barchart__placeholder { position: absolute; left: 0.6rem; top: 50%; transform: translateY(-50%); font-size: 0.8rem; color: var(--fg-muted); font-style: italic; }
+
+.throughput__legend { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; margin-top: 1rem; }
+.swatch { display: inline-block; width: 0.85rem; height: 0.85rem; border-radius: 3px; vertical-align: middle; margin-right: 0.3rem; }
+.swatch--primary { background: var(--accent); }
+.swatch--muted { background: color-mix(in srgb, var(--accent) 45%, var(--bg-sunken)); }
+.swatch--baseline { background: var(--fg-muted); }
+
 /* --- Footer --- */
 .app__footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--fg-muted); font-size: 0.9rem; }
 
