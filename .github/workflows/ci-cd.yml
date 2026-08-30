@@ -124,6 +124,11 @@ jobs:
         # asserts the API surface, catching an API/packaging break without a browser.
         run: node examples/browser-umd/smoke.mjs
 
+      - name: ▶️ playground (type-check + production build)
+        # Catches a break in the interactive playground on the PR, before release.
+        working-directory: examples/playground
+        run: npm install && npm run build
+
   version_and_release:
     needs: [build, test, examples]
     runs-on: ubuntu-latest
@@ -168,3 +173,48 @@ jobs:
       - name: 📦 Publish to npm
         if: steps.semantic.outputs.new_release_published == 'true'
         run: npm publish *.tgz --provenance --access public
+
+  deploy-playground:
+    # Deploy the interactive playground to GitHub Pages from the released commit,
+    # so the live site always matches the released code. Requires Pages to be
+    # enabled for the repo with "GitHub Actions" as the source (Settings → Pages).
+    needs: version_and_release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write          # publish to GitHub Pages
+      id-token: write       # OIDC auth for the Pages deployment
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: ⬇️ Checkout code
+        uses: actions/checkout@v6
+
+      - name: 🛠️ Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: 📦 Install dependencies (CI)
+        run: npm ci
+
+      - name: 🏗️ Build library
+        run: npm run build
+
+      - name: 🏗️ Build playground
+        working-directory: examples/playground
+        run: npm install && npm run build
+
+      - name: 📄 Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: ⬆️ Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: examples/playground/dist
+
+      - name: 🚀 Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
