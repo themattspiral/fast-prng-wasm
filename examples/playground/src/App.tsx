@@ -1,10 +1,10 @@
 import { RuntimeBanner } from './components/RuntimeBanner';
 import { Section } from './components/Section';
-import { ComingSoon } from './components/ComingSoon';
 import { FormatsPanel } from './components/FormatsPanel';
 import { ThroughputPanel } from './components/ThroughputPanel';
 import { ReproducibilityPanel } from './components/ReproducibilityPanel';
 import { ParallelPanel } from './components/ParallelPanel';
+import { QualityPanel } from './components/QualityPanel';
 
 export function App() {
   return (
@@ -63,7 +63,7 @@ export function App() {
           title="Why generator quality matters"
           tagline="A cautionary tour of deliberately broken generators — not a knock on Math.random, which is fine here."
           aside
-          body={<ComingSoon what="2-D lattice, RANDU's 3-D planes, and a skewed histogram" />}
+          body={<QualityPanel />}
         />
       </main>
 
