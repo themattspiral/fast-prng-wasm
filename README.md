@@ -282,6 +282,8 @@ See the [`assemblyscript-consumer` example](examples/assemblyscript-consumer) fo
 
 ## Examples & Demos
 
+👉 **Try the [interactive playground](https://themattspiral.github.io/fast-prng-wasm/)** — reproducibility, parallel reproducible streams, live SIMD throughput, output formats, and a tour of why generator quality matters, all in the browser.
+
 See the [`examples/` folder](examples/) for all available examples and demos.
 
 #### [**`basic-usage` - Getting Started**](examples/basic-usage)
@@ -301,6 +303,11 @@ A Monte Carlo statistical estimation of π (pi) using a large quantity of random
 An interactive browser demo using the UMD build via a plain `<script>` tag
 - Single values, an array-fill histogram, and a Monte Carlo π scatter plot
 - Demonstrates the environment-aware default (works with or without SIMD)
+
+#### [**`playground` - Interactive Playground**](examples/playground) · [**live**](https://themattspiral.github.io/fast-prng-wasm/)
+A richer Vite + React app showing what this library offers beyond `Math.random`
+- Reproducibility, parallel reproducible streams, live SIMD/bulk throughput, output formats
+- An honest "why generator quality matters" tour (2-D lattice, RANDU's 3-D planes)
 
 #### [**`assemblyscript-consumer` - AssemblyScript Integration**](examples/assemblyscript-consumer)
 Using the PRNGs directly from another AssemblyScript project (no JS wrapper)
