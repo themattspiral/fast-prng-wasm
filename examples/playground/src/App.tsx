@@ -2,6 +2,7 @@ import { RuntimeBanner } from './components/RuntimeBanner';
 import { Section } from './components/Section';
 import { ComingSoon } from './components/ComingSoon';
 import { FormatsPanel } from './components/FormatsPanel';
+import { ThroughputPanel } from './components/ThroughputPanel';
 
 export function App() {
   return (
@@ -45,7 +46,7 @@ export function App() {
           badge="③"
           title="Throughput & SIMD"
           tagline="Bulk array fills — measured live on your machine — where SIMD is the differentiator."
-          body={<ComingSoon what="a live throughput comparison across every generator" />}
+          body={<ThroughputPanel />}
         />
 
         <Section
