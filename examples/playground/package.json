@@ -1,0 +1,28 @@
+{
+  "name": "fast-prng-wasm-playground",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Interactive playground demonstrating what fast-prng-wasm offers that the built-in Math.random does not",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "bignumber.js": "^9.1.2",
+    "fast-prng-wasm": "file:../..",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.171.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.171.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0"
+  }
+}
