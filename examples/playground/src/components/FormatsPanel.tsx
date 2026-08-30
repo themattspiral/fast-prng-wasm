@@ -7,6 +7,7 @@ import { DEFAULT_PRNG_TYPE } from '../generators/simd';
 import type { GeneratorDescriptor } from '../generators/types';
 import { useSeedState } from '../hooks/useSeedState';
 import { SeedControls } from './SeedControls';
+import { GeneratorSelect } from './GeneratorSelect';
 
 // Each key is a method on RandomGenerator; `float` is the only one Math.random
 // can answer, which is the whole point of this panel.
@@ -83,20 +84,12 @@ export function FormatsPanel() {
   return (
     <div className="formats">
       <div className="controls-row">
-        <label className="control">
-          <span>Generator</span>
-          <select
-            value={descriptor.id}
-            onChange={(e) => {
-              const next = LIBRARY_DESCRIPTORS.find((d) => d.id === e.target.value);
-              if (next) setDescriptor(next);
-            }}
-          >
-            {LIBRARY_DESCRIPTORS.map((d) => (
-              <option key={d.id} value={d.id}>{d.label}</option>
-            ))}
-          </select>
-        </label>
+        <GeneratorSelect
+          label="Generator"
+          options={LIBRARY_DESCRIPTORS}
+          value={descriptor}
+          onChange={setDescriptor}
+        />
         <SeedControls
           seedText={seedState.seedText}
           randomize={seedState.randomize}

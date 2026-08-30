@@ -225,6 +225,27 @@ input[type="range"] { accent-color: var(--accent); vertical-align: middle; }
 .swatch--muted { background: color-mix(in srgb, var(--accent) 45%, var(--bg-sunken)); }
 .swatch--baseline { background: var(--fg-muted); }
 
+/* --- Reproducibility / worlds --- */
+.section__note { margin: 0 0 1rem; max-width: 74ch; }
+.section__note code { background: var(--bg-sunken); padding: 0.05em 0.3em; border-radius: 4px; font-size: 0.9em; }
+.worlds { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+.world { display: flex; flex-direction: column; gap: 0.5rem; }
+.world-canvas {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  display: block;
+  background: #0a0f26;
+}
+.world__caption { margin: 0; font-size: 0.85rem; }
+.world__caption--ok { color: var(--ok); }
+.world__caption--warn { color: var(--warn); }
+
+@media (max-width: 640px) {
+  .worlds { grid-template-columns: 1fr; }
+}
+
 /* --- Footer --- */
 .app__footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--fg-muted); font-size: 0.9rem; }
 

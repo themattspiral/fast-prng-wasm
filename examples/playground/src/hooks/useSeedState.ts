@@ -18,9 +18,9 @@ export interface SeedState {
   resolve(): bigint | undefined;
 }
 
-export function useSeedState(initial: bigint): SeedState {
+export function useSeedState(initial: bigint, initialRandomize = true): SeedState {
   const [seedText, setSeedTextRaw] = useState(initial.toString());
-  const [randomize, setRandomize] = useState(true);
+  const [randomize, setRandomize] = useState(initialRandomize);
   const [error, setError] = useState<string | null>(null);
 
   // Mirror the live values so the stable `resolve` below always reads the latest.
