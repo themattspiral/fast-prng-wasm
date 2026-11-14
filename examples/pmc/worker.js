@@ -4,6 +4,9 @@ import { RandomGenerator } from 'fast-prng-wasm';
 import { WorkerBatchMode, WorkerSeedMode } from './enum.js';
 
 const label = `worker-${workerData.workerNumber}-${workerData.prngType}`;
+const countData = {
+    pointCount: BigInt(workerData.pointCount),
+};
 
 if (!isMainThread) {
     const generator = new RandomGenerator(
@@ -15,26 +18,29 @@ if (!isMainThread) {
 
     const workerBatchUpdateTriggerCount = 1020131 - (workerData.workerNumber * 3);
 
-    let pointsGenerated = 0;
-    let pointsInCircle = 0;
-    let batchPointsGenerated = 0;
+    let pointsGenerated = 0n;
+    let pointsInCircle = 0n;
+    let batchPointsGenerated = 0n;
 
     // GeneratorBatch mode confines all test logic to WASM. This is very fast because
     // it doesn't return large volumes of random numbers back to the JS runtime
     if (workerData.batchMode === WorkerBatchMode.GeneratorBatch) {
-        while (pointsGenerated < workerData.pointCount) {
+        while (pointsGenerated < countData.pointCount) {
             // Number of points we can test before refilling the array is the same as the
             // worker batch report size, so generally we just use this. On the final run,
             // the batch size may be smaller to complete the total number of remaining points
-            const remainingPointsToTest = workerData.pointCount - pointsGenerated;
-            const pointTestCount = Math.min(workerBatchUpdateTriggerCount, remainingPointsToTest);
+            const remainingPointsToTest = countData.pointCount - pointsGenerated;
+            
+            const pointTestCount = workerBatchUpdateTriggerCount < remainingPointsToTest
+                ? workerBatchUpdateTriggerCount
+                : Number(remainingPointsToTest);
 
             // generate and test random points
-            pointsInCircle += generator.batchTestUnitCirclePoints(pointTestCount);
-            pointsGenerated += pointTestCount;
+            pointsInCircle += BigInt(generator.batchTestUnitCirclePoints(pointTestCount));
+            pointsGenerated += BigInt(pointTestCount);
 
             // report results to the main thread
-            parentPort.postMessage({ pointsGenerated, pointsInCircle, batchPointsGenerated: pointTestCount });
+            parentPort.postMessage({ pointsGenerated, pointsInCircle, batchPointsGenerated: BigInt(pointTestCount) });
         }
     }
 
@@ -47,12 +53,15 @@ if (!isMainThread) {
         // each (x,y) coordinate pair consumes 2 random coordinate numbers from the output array
         const maxPointsPerRandomArray = generator.outputArraySize / 2;
         
-        while (pointsGenerated < workerData.pointCount) {
+        while (pointsGenerated < countData.pointCount) {
             // Number of points we can test before refilling the array has an upper limit (maxPointsPerRandomArray)
             // which is smaller than the worker batch report size, so we normally use this. On the final run, the
             // batch size may be smaller to complete the total number of remaining points
-            const remainingPointsToTest = workerData.pointCount - pointsGenerated;
-            const pointTestCount = Math.min(maxPointsPerRandomArray, remainingPointsToTest);
+            const remainingPointsToTest = countData.pointCount - pointsGenerated;
+            
+            const pointTestCount = maxPointsPerRandomArray < remainingPointsToTest
+                ? maxPointsPerRandomArray
+                : Number(remainingPointsToTest);
 
             // generate the next batch of random numbers
             const nums = generator.coordSquaredArray();
@@ -66,9 +75,9 @@ if (!isMainThread) {
                 batchPointsGenerated++;
     
                 // if we have reached the worker batch report size, report results to the main thread
-                if (batchPointsGenerated === workerBatchUpdateTriggerCount || pointsGenerated === workerData.pointCount) {
+                if (batchPointsGenerated === BigInt(workerBatchUpdateTriggerCount) || pointsGenerated === countData.pointCount) {
                     parentPort.postMessage({ pointsGenerated, pointsInCircle, batchPointsGenerated });
-                    batchPointsGenerated = 0;
+                    batchPointsGenerated = 0n;
                     break;
                 }
             }
@@ -77,7 +86,7 @@ if (!isMainThread) {
     
     // Single mode generates each random point one at a time
     else if (workerData.batchMode === WorkerBatchMode.Single) {
-        for (let i = 0; i < workerData.pointCount; i++) {
+        for (let i = 0n; i < countData.pointCount; i++) {
             const xSquared = generator.coordSquared();
             const ySquared = generator.coordSquared();
 
@@ -88,9 +97,9 @@ if (!isMainThread) {
             batchPointsGenerated++;
 
             // if we have reached the worker batch report size, report results to the main thread
-            if (batchPointsGenerated === workerBatchUpdateTriggerCount) {
+            if (batchPointsGenerated === BigInt(workerBatchUpdateTriggerCount)) {
                 parentPort.postMessage({ pointsGenerated, pointsInCircle, batchPointsGenerated });
-                batchPointsGenerated = 0;
+                batchPointsGenerated = 0n;
             }
         }
 
