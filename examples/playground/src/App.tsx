@@ -72,6 +72,8 @@ export function App() {
           <a href="https://github.com/themattspiral/fast-prng-wasm">fast-prng-wasm on GitHub</a>
           {' · '}
           <a href="https://www.npmjs.com/package/fast-prng-wasm">npm</a>
+          {' · '}
+          <a href="https://github.com/themattspiral/fast-prng-wasm/blob/main/docs/js-api.md">API docs</a>
         </p>
         <p className="muted">
           These generators are fast and high-quality, but <strong>not</strong> cryptographically
