@@ -42,9 +42,13 @@ npm run build && npm run preview   # production build + local preview
 
 ## Deployment
 
-A `deploy-playground` CI job publishes this app to GitHub Pages from the released commit, so the
-live site always matches released code. The Vite `base` is `/fast-prng-wasm/` to match the project
-Pages path; a custom domain would change it to `/`.
+A `deploy-playground` CI job publishes this app to GitHub Pages on every push to `main`, after the
+release job. The header shows the library version it was built from. That's the release tag (e.g.
+`v3.2.1`) when the build is that release, or the tag plus the number of commits past it when `main`
+is ahead of the last release. A local build shows "local build".
+
+The Vite `base` is `/fast-prng-wasm/` to match the project Pages path; a custom domain would change
+it to `/`.
 
 > **Repo setup (one time):** GitHub Pages must be enabled with **GitHub Actions** as the source
 > (Settings → Pages).

@@ -109,11 +109,11 @@ jobs:
 
       - name: ▶️ basic-usage
         working-directory: examples/basic-usage
-        run: npm install && npm start
+        run: npm ci && npm start
 
       - name: ▶️ pmc
         working-directory: examples/pmc
-        run: npm install && npm start
+        run: npm ci && npm start
 
       - name: ▶️ assemblyscript-consumer
         working-directory: examples/assemblyscript-consumer
@@ -127,7 +127,7 @@ jobs:
       - name: ▶️ playground (type-check + production build)
         # Catches a break in the interactive playground on the PR, before release.
         working-directory: examples/playground
-        run: npm install && npm run build
+        run: npm ci && npm run build
 
   version_and_release:
     needs: [build, test, examples]
@@ -175,9 +175,11 @@ jobs:
         run: npm publish *.tgz --provenance --access public
 
   deploy-playground:
-    # Deploy the interactive playground to GitHub Pages from the released commit,
-    # so the live site always matches the released code. Requires Pages to be
-    # enabled for the repo with "GitHub Actions" as the source (Settings → Pages).
+    # Deploy the interactive playground to GitHub Pages on every push to main, after
+    # the release job. The site is built from that commit, and its header shows the
+    # release it corresponds to (or how many commits past the last release it is).
+    # Requires Pages to be enabled for the repo with "GitHub Actions" as the source
+    # (Settings → Pages).
     needs: version_and_release
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -190,6 +192,8 @@ jobs:
     steps:
       - name: ⬇️ Checkout code
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0    # full history and tags, for `git describe` below
 
       - name: 🛠️ Set up Node.js
         uses: actions/setup-node@v6
@@ -205,7 +209,12 @@ jobs:
 
       - name: 🏗️ Build playground
         working-directory: examples/playground
-        run: npm install && npm run build
+        # The playground shows VITE_LIBRARY_GIT_DESCRIBE in its header as the library
+        # version. It's set on its own line so that the step fails if there is no tag.
+        run: |
+          VITE_LIBRARY_GIT_DESCRIBE="$(git describe --tags --long --match 'v[0-9]*')"
+          export VITE_LIBRARY_GIT_DESCRIBE
+          npm ci && npm run build
 
       - name: 📄 Configure Pages
         uses: actions/configure-pages@v5
