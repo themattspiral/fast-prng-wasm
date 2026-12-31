@@ -129,6 +129,7 @@ code, .mono { font-family: var(--mono); }
   margin: 0.5rem 0;
 }
 .control { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.85rem; color: var(--fg-muted); }
+.control__note { font-size: 0.78rem; }
 
 button {
   font: inherit;

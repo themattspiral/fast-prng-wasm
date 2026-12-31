@@ -1,16 +1,30 @@
 import { VILLAIN_PARAMS } from '../generators/villains';
 
 /**
- * RANDU's triples (u_n, u_{n+1}, u_{n+2}) satisfy 9·u_n − 6·u_{n+1} + u_{n+2} ≡ 0
- * (mod 1), so every point lies on one of 15 parallel planes whose shared normal
- * is (9, −6, 1). Viewed along that normal the planes stack into visible sheets;
- * from almost any other angle the cloud looks random — which is exactly why the
- * defect went unnoticed and why a 2-D scatter can't reveal it.
+ * Every 3 consecutive RANDU values (a, b, c), each in [0, 1), satisfy
+ *   9a - 6b + c = a whole number
+ * so as (x, y, z) points they all lie on one of 15 parallel planes, and those
+ * planes share the normal (9, -6, 1). The planes can only be told apart when
+ * looking in a direction that lies within them. From most other angles the points
+ * look random, and a 2-D scatter doesn't show the problem at all.
+ *
+ * Looking along the normal shows the planes face-on, all on top of each other,
+ * which hides them completely.
  */
 export const RANDU_PLANE_NORMAL: readonly [number, number, number] = [9, -6, 1];
 export const RANDU_PLANE_COUNT = 15;
 
-/** Positions (xyz triples, flattened) for `count` consecutive RANDU points in the unit cube. */
+/**
+ * A viewing direction that lies within the planes. It's perpendicular to
+ * RANDU_PLANE_NORMAL (9*1 - 6*2 + 1*3 = 0), so from here every plane is seen
+ * edge-on, as a line.
+ */
+export const RANDU_REVEAL_DIRECTION: readonly [number, number, number] = [1, 2, 3];
+
+/** Height of the 3-D view, in px. */
+export const RANDU_VIEW_HEIGHT = 380;
+
+/** Returns the positions (flattened x, y, z) of `count` consecutive RANDU points in the unit cube. */
 export function randuTriples(count: number): Float32Array {
   const { multiplier, modulus } = VILLAIN_PARAMS.randu;
   let x = 1; // odd seed; RANDU's state must be odd

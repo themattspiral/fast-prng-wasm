@@ -8,9 +8,9 @@ const HEIGHT = 280;
 
 interface WorldCanvasProps {
   descriptor: GeneratorDescriptor;
-  /** The seed applied to seedable generators; ignored by Math.random. */
+  /** The seed for seedable generators. Math.random ignores it. */
   seed: bigint;
-  /** Bumped on each regenerate to force a redraw (matters for unseedable generators). */
+  /** Incremented on every regenerate to force a redraw, so that an unseedable generator draws a new world even when the seed is the same. */
   nonce: number;
 }
 
@@ -38,7 +38,7 @@ export function WorldCanvas({ descriptor, seed, nonce }: WorldCanvasProps) {
       return;
     }
     drawWorld(ctx, WIDTH, HEIGHT, () => stream.float());
-    // `nonce` is a redraw trigger; unseedable generators change on each bump.
+    // `nonce` isn't read here - it's a dependency so that every regenerate redraws
   }, [descriptor, seed, nonce]);
 
   return (

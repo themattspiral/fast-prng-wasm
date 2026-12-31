@@ -2,14 +2,14 @@ import type { GeneratorDescriptor, GeneratorStream, StreamOptions } from './type
 
 export interface CreateResult {
   stream: GeneratorStream | null;
-  /** The guard message when creation throws (e.g. an explicit SIMD type on a non-SIMD runtime). */
+  /** The error message if creation threw (e.g. a SIMD type was requested where WASM SIMD isn't available). */
   error: string | null;
 }
 
 /**
- * Instantiate a stream, capturing the SIMD-guard throw (or any other) rather
- * than letting it crash a panel. Most runtimes support SIMD, so this only trips
- * when a SIMD algorithm is chosen explicitly where WASM SIMD is unavailable.
+ * Creates a stream, and catches any error so that it doesn't crash a panel.
+ * The error we expect here is from the library's SIMD guard, which throws when a
+ * SIMD algorithm is chosen explicitly on a runtime without WASM SIMD.
  */
 export function safeCreate(descriptor: GeneratorDescriptor, options?: StreamOptions): CreateResult {
   try {

@@ -3,18 +3,18 @@ export type BarKind = 'primary' | 'muted' | 'baseline' | 'villain';
 export interface Bar {
   id: string;
   label: string;
-  /** Numeric magnitude driving bar width. */
+  /** The number that sets the bar's width. */
   value: number;
-  /** Right-aligned formatted value shown on the bar. */
+  /** Formatted value shown on the bar. */
   display: string;
   kind: BarKind;
-  /** Optional pending/empty state (e.g. unavailable / not yet measured). */
+  /** Text shown in place of the bar when there isn't a value (e.g. not measured yet, or unavailable). */
   placeholder?: string;
 }
 
 interface BarChartProps {
   bars: Bar[];
-  /** Fixed max for width scaling; defaults to the largest bar value. */
+  /** The value that a full-width bar represents. Defaults to the largest bar's value. */
   max?: number;
 }
 

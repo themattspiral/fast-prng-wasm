@@ -1,23 +1,26 @@
 import { useEffect, useRef } from 'react';
 import type { GeneratorDescriptor } from '../generators/types';
 import { safeCreate } from '../generators/create';
+import { useHasBeenInView, NEAR_VIEWPORT_MARGIN } from '../hooks/useInView';
 
 const SIZE = 300;
 const SEED = 12345n;
 
 interface PairScatterProps {
   descriptor: GeneratorDescriptor;
-  /** Number of consecutive (u_i, u_{i+1}) pairs to plot. */
+  /** Number of points to plot. Each point is a pair of consecutive values. */
   count: number;
 }
 
-/** Plots consecutive pairs of a generator's floats — a good generator fills the square. */
+/** A scatter plot of consecutive pairs of a generator's floats (each value against the next one). A good generator fills the square. */
 export function PairScatter({ descriptor, count }: PairScatterProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // plotting the points takes a moment, so we wait until the canvas is near the viewport
+  const nearViewport = useHasBeenInView(canvasRef, NEAR_VIEWPORT_MARGIN);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || !nearViewport) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = SIZE * dpr;
     canvas.height = SIZE * dpr;
@@ -38,7 +41,7 @@ export function PairScatter({ descriptor, count }: PairScatterProps) {
       ctx.fillRect(prev * SIZE, (1 - cur) * SIZE, 2, 2);
       prev = cur;
     }
-  }, [descriptor, count]);
+  }, [descriptor, count, nearViewport]);
 
   return (
     <canvas

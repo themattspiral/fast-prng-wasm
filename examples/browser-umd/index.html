@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>fast-prng-wasm — Browser Demo (UMD)</title>
+  <title>fast-prng-wasm - Browser Demo (UMD)</title>
 
   <!--
-    Loads the LOCAL UMD build so the demo reflects working-tree code and works
-    offline (the WASM binaries are base64-inlined into this bundle, so there is
-    no separate file to fetch — you can even open this page over file://).
+    Loads the local UMD build, so the demo uses the code in your working tree and
+    works offline. (The WASM binaries are inlined into the bundle as base64, so there
+    isn't a separate file to fetch, and this page can be opened over file://)
 
-     Build the library first from the repo root:  `npm run build`
+    Build the library first from the repo root:  `npm run build`
 
-    You may load a published version of the package from a CDN instead, with no
-    install or build required:
+    You can load a published version of the package from a CDN instead, which
+    doesn't require an install or a build:
         <script src="https://unpkg.com/fast-prng-wasm"></script>
         <script src="https://cdn.jsdelivr.net/npm/fast-prng-wasm"></script>
   -->
@@ -66,14 +66,14 @@
 </head>
 <body>
   <h1>fast-prng-wasm</h1>
-  <p class="sub">Browser demo using the UMD build — no bundler, no build step in this folder.</p>
+  <p class="sub">Browser demo using the UMD build. It doesn't use a bundler, and this folder doesn't have a build step.</p>
 
   <section>
     <h2>Generator</h2>
     <div class="row">
       <label for="algo">Algorithm:</label>
       <select id="algo">
-        <option value="__auto__">Default — Xoroshiro128+ (SIMD when supported)</option>
+        <option value="__auto__">Default - Xoroshiro128+ (SIMD when supported)</option>
       </select>
     </div>
     <output id="status" class="status"></output>
@@ -84,7 +84,7 @@
     </div>
     <p class="hint">
       With <b>Randomize Seeds</b> on, <b>Recreate Generator</b> draws new random seeds. Turn it off to
-      type your own — identical seeds reproduce an identical stream. Creating or recreating a generator
+      type your own. Identical seeds reproduce an identical stream. Creating or recreating a generator
       refreshes every panel below.
     </p>
     <div id="seed-inputs" class="row stack"></div>
@@ -108,14 +108,14 @@
   </section>
 
   <section>
-    <h2>Array fill — float distribution (Uniformity)</h2>
+    <h2>Array fill - float distribution (Uniformity)</h2>
     <div class="row">
       <label for="hist-n">Samples:</label>
       <input type="range" id="hist-n" min="0" max="5" step="1" value="3" />
       <output id="hist-n-val" class="mono slider-val"></output>
     </div>
     <canvas id="hist" width="760" height="210"></canvas>
-    <p class="hint">Bars are per-bin counts; the dashed line is the count a perfectly uniform generator would put in each bin. More samples → bars settle toward it.</p>
+    <p class="hint">Bars are per-bin counts, and the dashed line is the count that a perfectly uniform generator would put in each bin. With more samples, the bars settle toward it.</p>
     <p class="hint" id="hist-time"></p>
   </section>
 
@@ -143,8 +143,8 @@
     const HIST_SIZES = [100, 1000, 10000, 100000, 1000000, 10000000];   // slider index -> sample count
     const PI_SIZES = [1000, 10000, 100000, 1000000, 10000000];          // slider index -> point count
 
-    // Populate the algorithm dropdown from the exported enum, so it always
-    // matches the library. AUTO maps to the default (env-aware) generator.
+    // fill the algorithm dropdown from the exported enum, so that it always matches
+    // the library. AUTO is the default generator (which depends on the environment)
     const algoSelect = document.getElementById('algo');
     for (const type of Object.values(PRNGType)) {
       const opt = document.createElement('option');
@@ -164,8 +164,8 @@
     const histSize = () => HIST_SIZES[Number(histSlider.value)];
     const piSize = () => PI_SIZES[Number(piSlider.value)];
 
-    // Render one text input per active seed, prefilled with the seed's decimal value.
-    // Inputs are locked while "Randomize Seeds" is on.
+    // renders a text input for each seed in use, filled in with the seed's decimal value.
+    // The inputs are disabled while "Randomize Seeds" is on.
     function renderSeedInputs(seeds) {
       seedInputsEl.replaceChildren();
       seeds.forEach((seed, i) => {
@@ -180,25 +180,26 @@
     }
 
     function readSeedInputs() {
-      // BigInt() throws on any non-integer text; the caller surfaces that as an error.
+      // BigInt() throws for anything that isn't a whole number, and the caller shows that as an error
       return Array.from(seedInputsEl.querySelectorAll('input.seed'), (input) => BigInt(input.value.trim()));
     }
 
-    // Build the generator from an explicit seed collection. AUTO omits the type
-    // (env-aware default); anything else is an explicit request that the SIMD guard
-    // may reject on a non-SIMD runtime. Returns true on success.
+    // builds the generator from the given seeds. With AUTO we leave the type out, so
+    // the library picks its default for this environment. Any other choice is passed
+    // explicitly, and a SIMD type throws on a runtime without SIMD.
+    // Returns true if the generator was created.
     function buildGenerator(seeds) {
       const choice = algoSelect.value;
       try {
-        // Do NOT hard-code an *_SIMD type — omitting it degrades gracefully where
-        // WebAssembly SIMD is unavailable.
+        // we don't hard-code an *_SIMD type here. Leaving the type out lets the library
+        // fall back to the non-SIMD algorithm where WebAssembly SIMD isn't available
         gen = choice === AUTO ? new RandomGenerator(undefined, seeds) : new RandomGenerator(choice, seeds);
-        // Show exactly the seeds this generator uses (seed64Array() returns 8,
-        // but each algorithm consumes only its own seedCount).
+        // only show the seeds that this generator uses (seed64Array() returns 8 by
+        // default, but each algorithm only uses its own seedCount of them)
         renderSeedInputs(gen.seeds.slice(0, gen.seedCount));
         statusEl.className = 'status';
         const auto = choice === AUTO
-          ? ` — SIMD ${gen.prngType.endsWith('_SIMD') ? 'available' : 'unavailable, degraded gracefully'}`
+          ? ` - SIMD ${gen.prngType.endsWith('_SIMD') ? 'available' : 'unavailable, degraded gracefully'}`
           : '';
         statusEl.textContent = `Active generator: ${gen.prngType} (uses ${gen.seedCount} seeds)${auto}`;
         return true;
@@ -206,15 +207,14 @@
         gen = null;
         seedInputsEl.replaceChildren();
         statusEl.className = 'status error';
-        // The SIMD guard throws when an *_SIMD type is requested explicitly on a
-        // runtime without SIMD.
+        // the library throws when an *_SIMD type is requested explicitly on a
+        // runtime without SIMD
         statusEl.textContent = String(err.message || err);
         return false;
       }
     }
 
-    // Rebuild the generator, then immediately refresh every demo panel — the same
-    // as clicking each panel's run button once.
+    // rebuilds the generator, and then refreshes every demo panel
     function rebuildAndRun(seeds) {
       if (buildGenerator(seeds)) refreshAllPanels();
       else clearPanels();
@@ -237,7 +237,7 @@
       document.getElementById('pi-pct').textContent = '—';
     }
 
-    // Recreate button: random seeds when "Randomize Seeds" is on, else the typed seeds.
+    // the Recreate button uses random seeds when "Randomize Seeds" is on, and the typed seeds otherwise
     function recreate() {
       if (randomizeEl.checked) {
         rebuildAndRun(seed64Array());
@@ -255,9 +255,9 @@
     }
 
     document.getElementById('recreate').addEventListener('click', recreate);
-    // Switching algorithms needs fresh seeds: the required seedCount differs per type.
+    // switching algorithms needs new seeds, because each type requires a different seedCount
     algoSelect.addEventListener('change', () => rebuildAndRun(seed64Array()));
-    // The checkbox only toggles whether the seed inputs are editable.
+    // the checkbox only toggles whether the seed inputs are editable
     randomizeEl.addEventListener('change', () => {
       for (const input of seedInputsEl.querySelectorAll('input.seed')) input.disabled = randomizeEl.checked;
     });
@@ -300,7 +300,7 @@
       const W = canvas.width, H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      // Leave margins for the axis labels.
+      // leave margins for the axis labels
       const marginLeft = 56, marginRight = 12, marginTop = 16, marginBottom = 34;
       const plotW = W - marginLeft - marginRight;
       const plotH = H - marginTop - marginBottom;
@@ -312,7 +312,7 @@
       const expected = sampleCount / binCount;
       ctx.font = '13px system-ui, sans-serif';
 
-      // Bars.
+      // bars
       const barW = plotW / binCount;
       ctx.fillStyle = '#4a90d9';
       for (let i = 0; i < binCount; i++) {
@@ -320,7 +320,7 @@
         ctx.fillRect(marginLeft + i * barW + 1, baseY - barH, barW - 2, barH);
       }
 
-      // Expected-uniform reference line (higher-contrast red, slightly thicker).
+      // reference line for the expected count per bin (a higher-contrast red, slightly thicker)
       if (maxCount) {
         const y = baseY - (expected / maxCount) * plotH;
         ctx.strokeStyle = expectedColor;
@@ -338,7 +338,7 @@
         ctx.fillText(`expected ${Math.round(expected).toLocaleString()}`, marginLeft + plotW, y - 3);
       }
 
-      // Axes.
+      // axes
       ctx.strokeStyle = 'rgba(128,128,128,0.5)';
       ctx.beginPath();
       ctx.moveTo(marginLeft, marginTop);
@@ -346,7 +346,7 @@
       ctx.lineTo(marginLeft + plotW, baseY);
       ctx.stroke();
 
-      // Axis labels.
+      // axis labels
       ctx.fillStyle = textColor;
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -369,11 +369,11 @@
       document.getElementById('hist-time').textContent = `Generation time: ${genMs.toFixed(3)} ms`;
     }
 
-    // --- Monte Carlo π with a scatter plot ---
-    // Estimate over every requested point. The scatter draws a distinct count at every
-    // slider step: the smallest sample size maps to the lower bound and the largest to
-    // MAX_PLOT_POINTS, scaling by sqrt(N) in between so dot density grows smoothly with
-    // the sample size (a strictly N-proportional count leaves the low end near-empty).
+    // --- Monte Carlo pi with a scatter plot ---
+    // The estimate uses every requested point, but the scatter only plots some of them.
+    // The number plotted grows with sqrt(N), up to MAX_PLOT_POINTS at the largest
+    // sample size, so that every slider step draws a visibly different number of dots.
+    // (A count proportional to N would leave the plot nearly empty at the low end)
     const MAX_PLOT_POINTS = 40000;
     const scatterPointCount = (targetPoints) => {
       const largest = PI_SIZES[PI_SIZES.length - 1];
@@ -391,8 +391,9 @@
       let inside = 0, points = 0, plotted = 0;
       const genStart = performance.now();
       while (points < targetPoints) {
-        // coordArray() yields values in [-1, 1); consecutive values form (x, y)
-        // pairs. Consume the reused buffer before the next call.
+        // coordArray() returns values in [-1, 1), and we take them 2 at a time as
+        // (x, y) points. The buffer is reused, so we go through all of it before
+        // the next call.
         const coords = gen.coordArray();
         for (let i = 0; i + 1 < coords.length && points < targetPoints; i += 2) {
           const x = coords[i], y = coords[i + 1];
@@ -415,7 +416,7 @@
       document.getElementById('pi-time').textContent = `Generation time: ${genMs.toFixed(3)} ms`;
     }
 
-    // --- Sliders drive their panels live (no separate run button) ---
+    // --- Sliders update their panels as they move ---
     histSlider.addEventListener('input', () => {
       histSliderVal.textContent = histSize().toLocaleString();
       drawHistogram(histSize());
@@ -425,7 +426,7 @@
       estimatePi(piSize());
     });
 
-    // Initial render.
+    // initial render
     histSliderVal.textContent = histSize().toLocaleString();
     piSliderVal.textContent = piSize().toLocaleString();
     rebuildAndRun(seed64Array());

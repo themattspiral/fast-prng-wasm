@@ -7,7 +7,7 @@ A [Monte Carlo estimation of pi (π)](https://www.geeksforgeeks.org/estimating-v
 - This project is a good example of using a single set of shared seeds across multiple generators, combined with providing `uniqueStreamId` values (via a parameter on generator creation) to select a unique random stream for each generator.
 
 ## Requirements
-See the [Compatability]() section of `fast-prng-wasm`'s README, but generally **Node 18+** for full support (SIMD + bigint).
+See the [Compatibility](../../README.md#compatibility) section of `fast-prng-wasm`'s README, but generally **Node 18+** for full support (SIMD + bigint).
 
 ## Running the Example
 This project uses a local dependency for `fast-prng-wasm`, so you must build the local library project first, or install a published version.
@@ -43,8 +43,8 @@ Modify parameters within `pmc.js` to alter characteristics of the PRNGs used:
 
 **`WORKER_BATCH_MODE`**: Approach to transferring generated random numbers from WASM to the JS runtime, which has a notable impact on performance with large batches of numbers
   - `WorkerBatchModeType.Single`: Makes one function call per random number (2 calls per point) to `fast-prng-wasm`
-  - `WorkerBatchModeType.ArrayFill`: Uses `fast-prng-wasm`'s array fill functions to retreive batches of random numbers from the generator. Computation in JS checks if each point falls within the unit circle.
-  - `WorkerBatchModeType.GeneratorBatch`: The fastest option, using Monte Carlo unit circle estimation embedded in the PRNG. In this case, random numbers transferred back into the JS runtime - only the result (number of tested points that fell within the unit circle) is returned with each call.
+  - `WorkerBatchModeType.ArrayFill`: Uses `fast-prng-wasm`'s array fill functions to retrieve batches of random numbers from the generator. Computation in JS checks if each point falls within the unit circle.
+  - `WorkerBatchModeType.GeneratorBatch`: The fastest option, using Monte Carlo unit circle estimation embedded in the PRNG. In this case, random numbers are not transferred back into the JS runtime - only the result (number of tested points that fell within the unit circle) is returned with each call.
 
 **`WORKER_COUNT`**: Number of workers to simultaneously generate random points. Defaults to your OS's [available parallelism](https://nodejs.org/api/os.html#osavailableparallelism)
 

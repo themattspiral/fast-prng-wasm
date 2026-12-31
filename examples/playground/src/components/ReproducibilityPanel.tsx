@@ -30,8 +30,8 @@ function WorldPanel({ which, descriptor, onDescriptorChange, seed, nonce }: Worl
       <WorldCanvas descriptor={descriptor} seed={seed} nonce={nonce} />
       <p className={descriptor.seedable ? 'world__caption world__caption--ok' : 'world__caption world__caption--warn'}>
         {descriptor.seedable
-          ? 'Seedable — regenerates to the exact same world.'
-          : 'Unseedable — a new world every time; the seed is ignored.'}
+          ? 'Seedable. Regenerates the exact same world.'
+          : 'Unseedable. A new world every time, and the seed is ignored.'}
       </p>
     </div>
   );
@@ -52,9 +52,9 @@ export function ReproducibilityPanel() {
   return (
     <div className="reproducibility">
       <p className="section__note">
-        Both panels are handed the <strong>same seed</strong>. A seedable generator paints the same
-        world every time you press <em>Regenerate</em>; <code>Math.random</code> can't be seeded, so
-        its world changes on every press — the seed does nothing.
+        Both panels are given the <strong>same seed</strong>. A seedable generator paints the same
+        world every time you press <em>Regenerate</em>. <code>Math.random</code> can't be seeded, so
+        its world changes on every press (the seed does nothing).
       </p>
 
       <div className="controls-row">
@@ -87,8 +87,8 @@ export function ReproducibilityPanel() {
       </div>
 
       <p className="muted">
-        Set both panels to the same library generator to see them render an identical world; set one
-        to <code>Math.random</code> and it drifts away on every regenerate.
+        Set both panels to the same library generator to see them render an identical world. Set one
+        to <code>Math.random</code> and it changes on every regenerate.
       </p>
     </div>
   );

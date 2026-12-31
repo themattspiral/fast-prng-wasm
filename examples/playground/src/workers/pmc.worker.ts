@@ -1,73 +1,51 @@
 /// <reference lib="webworker" />
 import { RandomGenerator } from 'fast-prng-wasm';
-import type { InboundMessage, OutboundMessage } from './messages';
+import type { OutboundMessage, StartMessage } from './messages';
 
 /**
- * One Monte Carlo π worker. It shares the parent's seeds but is handed a unique
- * stream id (a Xoshiro jump / PCG stream increment), so every worker draws a
- * different, non-overlapping stretch of the same generator — the parallel story
- * of pillar ②.
+ * A Monte Carlo pi worker. Every worker gets the same seeds from the main thread
+ * and its own stream id (a Xoshiro jump / PCG stream increment), so each one draws
+ * from a different, non-overlapping part of the same generator (see section 2).
  *
- * All point testing happens inside WASM via batchTestUnitCirclePoints(), and the
- * worker reports only BOUNDED per-batch deltas (never a growing cumulative
- * counter): the main thread sums them into BigInt, so a long "run until stopped"
- * session can't silently overflow 2^53.
+ * The points are generated and tested inside WASM by batchTestUnitCirclePoints().
+ * We only report the counts for each batch, never a running total. The main thread
+ * adds them up as BigInt, so a long "run until stopped" session can't go past 2^53
+ * and lose precision.
  */
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 
-// A MessageChannel schedules the next batch without the ~4ms setTimeout clamp,
-// while still returning to the event loop so a 'stop' message can be received
-// between batches.
-const scheduler = new MessageChannel();
+/**
+ * Generates and tests points in batches, and reports each batch. With a target, it
+ * stops when the target is reached. Without one ("run until stopped") it never
+ * returns, and the run ends when the page terminates this worker.
+ */
+function run(generator: RandomGenerator, batchSize: number, target: number | null): void {
+  let generated = 0; // only used with a fixed target, which is always far below 2^53
 
-let generator: RandomGenerator | null = null;
-let target: number | null = null;
-let batchSize = 10_000_000;
-let generated = 0; // only used in fixed-target mode; target ≤ 1e10 < 2^53, so safe
-let stopped = false;
+  while (target === null || generated < target) {
+    const count = target === null ? batchSize : Math.min(batchSize, target - generated);
 
-scheduler.port1.onmessage = () => runBatch();
-
-function runBatch(): void {
-  if (stopped || !generator) return;
-
-  let count = batchSize;
-  if (target !== null) {
-    const remaining = target - generated;
-    if (remaining <= 0) {
-      ctx.postMessage({ type: 'done' } satisfies OutboundMessage);
-      return;
-    }
-    count = Math.min(batchSize, remaining);
+    const batchStartMs = performance.now();
+    const inside = generator.batchTestUnitCirclePoints(count);
+    const batchEndMs = performance.now();
+    generated += count;
+    ctx.postMessage({
+      type: 'progress', deltaInside: inside, deltaGenerated: count, batchStartMs, batchEndMs,
+    } satisfies OutboundMessage);
   }
 
-  const inside = generator.batchTestUnitCirclePoints(count);
-  generated += count;
-  ctx.postMessage({ type: 'progress', deltaInside: inside, deltaGenerated: count } satisfies OutboundMessage);
-
-  if (target !== null && generated >= target) {
-    ctx.postMessage({ type: 'done' } satisfies OutboundMessage);
-    return;
-  }
-  scheduler.port2.postMessage(null); // schedule the next batch
+  ctx.postMessage({ type: 'done' } satisfies OutboundMessage);
 }
 
-ctx.onmessage = (event: MessageEvent<InboundMessage>) => {
+ctx.onmessage = (event: MessageEvent<StartMessage>) => {
   const message = event.data;
-  if (message.type === 'stop') {
-    stopped = true;
-    return;
-  }
-  // start
+  let generator: RandomGenerator;
   try {
-    generator = new RandomGenerator(message.prngType, message.seeds, message.streamId, 1000);
-    target = message.target;
-    batchSize = message.batchSize;
-    generated = 0;
-    stopped = false;
-    scheduler.port2.postMessage(null);
+    generator = new RandomGenerator(message.prngType, message.seeds, message.streamId);
   } catch (err) {
     ctx.postMessage({ type: 'error', message: err instanceof Error ? err.message : String(err) } satisfies OutboundMessage);
+    return;
   }
+  run(generator, message.batchSize, message.target);
 };

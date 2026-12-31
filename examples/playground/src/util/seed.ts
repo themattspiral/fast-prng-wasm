@@ -1,20 +1,18 @@
 /**
- * Parse a user-entered seed into a bigint. Accepts decimal ("12345") and hex
- * ("0x1f") integer text. Throws on anything else so callers can surface a clear
- * message.
+ * Parses a seed that the user typed into a bigint. Accepts whole numbers in
+ * decimal ("12345") or hex ("0x1f"), and throws for anything else.
  */
 export function parseSeed(text: string): bigint {
   const trimmed = text.trim();
   if (trimmed === '') throw new Error('Enter a whole number seed.');
-  // BigInt() accepts decimal and 0x/0o/0b integer forms and rejects the rest.
+  // BigInt() accepts decimal and 0x / 0o / 0b whole numbers, and throws for anything else
   return BigInt(trimmed);
 }
 
 const TWO_POW_64 = 1n << 64n;
 
 /**
- * A fresh random 64-bit seed, shown to the user so they can copy or re-enter it.
- * Uses the platform CSPRNG when available.
+ * Returns a new random 64-bit seed. Uses crypto.getRandomValues() when it's available.
  */
 export function randomSeed(): bigint {
   if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
@@ -22,7 +20,7 @@ export function randomSeed(): bigint {
     crypto.getRandomValues(parts);
     return (BigInt(parts[0]) << 32n) | BigInt(parts[1]);
   }
-  // Fallback: combine timing with Math.random (older environments only).
+  // fallback for older environments - combine the time with Math.random
   const hi = BigInt(Math.floor(Math.random() * 0x100000000));
   const lo = BigInt((Date.now() ^ Math.floor(Math.random() * 0x100000000)) >>> 0);
   return ((hi << 32n) | lo) % TWO_POW_64;

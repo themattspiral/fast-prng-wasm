@@ -3,7 +3,7 @@
 A simple example demonstrating the core features of `fast-prng-wasm`.
 
 ## Requirements
-See the [Compatability]() section of `fast-prng-wasm`'s README, but generally **Node 18+** for full support (SIMD + bigint).
+See the [Compatibility](../../README.md#compatibility) section of `fast-prng-wasm`'s README, but generally **Node 18+** for full support (SIMD + bigint).
 
 ## Running the Example
 This project uses a local dependency for `fast-prng-wasm`, so you must build the local library project first, or install a published version.
@@ -91,14 +91,14 @@ An array method fills many values per call, so the same billion numbers cross th
 
 ```javascript
 for (let i = 0; i < 1_000_000; i++) {
-    const batch = gen.floatArray();  // 1000 numbers per call → only 1M crossings
+    const batch = gen.floatArray();  // 1000 numbers per call, so only 1M crossings
     for (let j = 0; j < batch.length; j++) {
         // use batch values...
     }
 }
 ```
 
-Now almost all of the time goes to generating numbers rather than crossing the boundary, so the array methods run several times faster overall. The example prints the measured speedup on your machine.
+Now almost all of the time goes to generating numbers rather than crossing the boundary, so the array methods run faster overall. The example prints the measured speedup on your machine.
 
 ### Does Array Size Matter?
 

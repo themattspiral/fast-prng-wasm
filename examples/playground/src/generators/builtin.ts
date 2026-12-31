@@ -1,13 +1,13 @@
 import type { GeneratorDescriptor, GeneratorStream } from './types';
 
 /**
- * The JavaScript engine's own `Math.random`. Not part of this library — it is
- * the baseline the playground compares against. It cannot be seeded, so the same
- * "seed" never reproduces the same stream (that is the whole point of pillar ①).
+ * The JavaScript engine's own `Math.random`, which we use as the baseline to
+ * compare against. It can't be seeded, so it produces a different stream every
+ * time (section 1 is built on this).
  *
- * Modern engines back `Math.random` with xorshift128+, a strong, fast generator
- * — so it is NOT a villain, and it clears the same uniformity checks the library
- * generators do. What it lacks is everything a seed buys you.
+ * Modern engines implement `Math.random` with xorshift128+, which is a strong, fast
+ * generator. It isn't a villain, and it passes the same uniformity checks as the
+ * library generators. It just doesn't have seeding, or the features that depend on it.
  */
 export const mathRandomDescriptor: GeneratorDescriptor = {
   id: 'Math.random',
@@ -15,7 +15,7 @@ export const mathRandomDescriptor: GeneratorDescriptor = {
   family: 'builtin',
   seedable: false,
   simd: false,
-  note: 'The engine built-in — strong, but unseedable and single-format.',
+  note: 'The engine built-in. Strong, but unseedable and single-format.',
   create: (): GeneratorStream => ({
     descriptor: mathRandomDescriptor,
     float: Math.random,

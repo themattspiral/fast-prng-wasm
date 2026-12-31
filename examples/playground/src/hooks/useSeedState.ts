@@ -8,12 +8,12 @@ export interface SeedState {
   setSeedText(value: string): void;
   setRandomize(value: boolean): void;
   /**
-   * Resolve the seed to apply now: a fresh random seed when "randomize" is on
-   * (the field is synced to show it), otherwise the parsed field value. Returns
-   * `undefined` and sets {@link error} when the typed value cannot be parsed.
+   * Returns the seed to use right now. With "randomize" on, that's a new random
+   * seed (and the text field is updated to show it). Otherwise it's the value typed
+   * in the field, or `undefined` if that can't be parsed (and {@link error} is set).
    *
-   * Stable across renders (reads current field values through refs), so panels
-   * can safely list it in effect/callback dependencies.
+   * The function's identity doesn't change between renders (it reads the current
+   * values through refs), so panels can list it in effect/callback dependencies.
    */
   resolve(): bigint | undefined;
 }
@@ -23,7 +23,7 @@ export function useSeedState(initial: bigint, initialRandomize = true): SeedStat
   const [randomize, setRandomize] = useState(initialRandomize);
   const [error, setError] = useState<string | null>(null);
 
-  // Mirror the live values so the stable `resolve` below always reads the latest.
+  // keep the latest values in refs, so that `resolve` can read them without its identity changing
   const seedTextRef = useRef(seedText);
   seedTextRef.current = seedText;
   const randomizeRef = useRef(randomize);

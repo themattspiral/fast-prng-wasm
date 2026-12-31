@@ -2,16 +2,15 @@ import type { GeneratorDescriptor } from '../generators/types';
 import { safeCreate } from '../generators/create';
 
 /**
- * Throughput measurement for pillar ③. Two honest modes:
- * - `bulk`   — the library fills its reused WASM buffer with `floatArray()`;
- *              the `Math.random` baseline fills a same-size JS array in a loop.
- *              This is where SIMD + amortized boundary crossing win.
- * - `single` — one value at a time (`float()` vs `Math.random()`). A single
- *              native `Math.random` is hard to beat; the library is at parity or
- *              behind here, and the panel says so plainly.
+ * Throughput measurement for section 3, in two modes.
+ * - `bulk` - the library fills its reused WASM buffer with `floatArray()`, and the
+ *            `Math.random` baseline fills a JS array of the same size in a loop.
+ *            SIMD and fewer JS/WASM boundary crossings both help the library here.
+ * - `single` - one value per call (`float()` vs `Math.random()`), so the library
+ *              crosses the JS/WASM boundary for every value.
  *
- * Everything is time-budgeted (not fixed-count), so each generator gets equal
- * wall-time and the float counts stay far below 2^53 within one budget window.
+ * Each measurement runs for a fixed amount of time (not a fixed count), so every
+ * generator gets the same wall time, and the counts stay far below 2^53.
  */
 export type ThroughputMode = 'bulk' | 'single';
 
@@ -22,16 +21,11 @@ export interface ThroughputResult {
 
 const WARMUP_MS = 30;
 const MEASURE_MS = 150;
-const BULK_SIZE = 1000; // library default; the JS baseline mirrors it
-const SINGLE_CHUNK = 65536; // float() calls between clock reads
+const BULK_SIZE = 1000; // the library's default array size (the JS baseline uses the same)
+const SINGLE_CHUNK = 65536; // number of float() calls between clock reads
 
-// Accumulator kept observably live so the engine can't dead-code-eliminate the
-// generated values. `sink` can never actually be Infinity, but V8 can't prove
-// that statically, so the work is preserved.
+// we add the generated values into this, so that every one of them is used
 let sink = 0;
-export function benchmarkKeepAlive(): number {
-  return sink === Infinity ? 1 : 0;
-}
 
 function runBudget(chunk: () => number, budgetMs: number): { floats: number; ms: number } {
   const start = performance.now();
@@ -67,7 +61,7 @@ function makeChunk(mode: ThroughputMode, descriptor: GeneratorDescriptor): (() =
       return arr.length;
     };
   }
-  // Non-library (Math.random / villains): fill a reused JS array to mirror a bulk fill.
+  // Math.random and the villains don't have a bulk method, so we fill a reused JS array in a loop
   const next = stream.float.bind(stream);
   const buf = new Float64Array(BULK_SIZE);
   return () => {
@@ -77,11 +71,11 @@ function makeChunk(mode: ThroughputMode, descriptor: GeneratorDescriptor): (() =
   };
 }
 
-/** Measure one generator, or return null if it can't be created (e.g. SIMD unavailable). */
+/** Measures one generator. Returns null if it can't be created (e.g. SIMD isn't available). */
 export function measureThroughput(mode: ThroughputMode, descriptor: GeneratorDescriptor): ThroughputResult | null {
   const chunk = makeChunk(mode, descriptor);
   if (!chunk) return null;
-  runBudget(chunk, WARMUP_MS); // discard warmup (JIT)
+  runBudget(chunk, WARMUP_MS); // warm up the JIT, and discard the result
   const { floats, ms } = runBudget(chunk, MEASURE_MS);
   return { descriptor, floatsPerSecond: floats / (ms / 1000) };
 }

@@ -1,10 +1,10 @@
 /**
  * CI smoke check for the browser-umd example.
  *
- * The demo page is static, so there is nothing to "run" without a browser. This
- * loads the exact UMD bundle the page <script>-loads (via its CommonJS branch)
- * and asserts the public API is present and functional — catching an API or
- * packaging break without needing a browser.
+ * The demo page is static, so it can't be "run" without a browser. Instead, this
+ * loads the same UMD bundle that the page loads with its <script> tag (through the
+ * bundle's CommonJS branch), and checks that the public API is there and works.
+ * That catches a broken API or broken packaging without needing a browser.
  */
 
 import { createRequire } from 'node:module';

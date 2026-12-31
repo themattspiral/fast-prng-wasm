@@ -3,16 +3,16 @@ interface SeedControlsProps {
   randomize: boolean;
   onSeedTextChange(value: string): void;
   onRandomizeChange(value: boolean): void;
-  /** Fired when the user asks to (re)build with the current seed / a fresh one. */
+  /** Called when the user clicks the apply button. */
   onApply(): void;
   applyLabel: string;
   error?: string | null;
 }
 
 /**
- * A single-seed input plus a "randomize" toggle, inherited in spirit from the
- * browser-umd demo: with randomize on, applying draws a fresh seed; with it off,
- * the typed seed is used verbatim, so the same seed reproduces the same stream.
+ * A seed input with a "randomize" toggle (the same idea as in the browser-umd demo).
+ * With randomize on, applying picks a new random seed. With it off, the typed seed
+ * is used as is, so the same seed reproduces the same stream.
  */
 export function SeedControls({
   seedText,

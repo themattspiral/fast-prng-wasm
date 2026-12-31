@@ -1,76 +1,78 @@
 /**
  * assemblyscript-consumer - Bootstrap resampling with fast-prng-wasm
  *
- * A worked example of *why* you'd reach for a fast, high-quality PRNG inside your
- * own AssemblyScript/WASM code: the bootstrap. It estimates how uncertain a
- * statistic is by resampling the observed data with replacement many times. Each
- * resample here draws N indices, so even a modest number of resamples consumes
- * millions of random draws — and a biased or low-quality generator would skew the
- * resulting confidence interval.
+ * The bootstrap is a good example of why you might want a fast, high-quality PRNG
+ * inside your own AssemblyScript/WASM code. It estimates how uncertain a statistic
+ * is by resampling the observed data (with replacement) many times. Each resample
+ * here draws N indices, so even a modest number of resamples uses millions of
+ * random draws, and a biased or low-quality generator would skew the resulting
+ * confidence interval.
  *
- * The same bootstrap is run with two of the library's generators (Xoroshiro128+
- * and PCG) to show the AssemblyScript namespaces coexisting, their differing seed
- * counts, and that quality generators agree on the answer. Two confidence intervals
- * are reported: the percentile interval (simplest, taught first) and BCa
- * (bias-corrected and accelerated) — for a skewed statistic like a correlation they
- * differ visibly, which is the whole reason BCa exists.
+ * We run the same bootstrap with two of the library's generators (Xoroshiro128+ and
+ * PCG). This shows their AssemblyScript namespaces used side by side, the different
+ * number of seeds that each one needs, and that both arrive at the same answer.
+ * We report two confidence intervals. The percentile interval is the simplest one.
+ * BCa (bias-corrected and accelerated) corrects it for a skewed statistic like a
+ * correlation, and the two are visibly different here.
  *
- * Dataset: the classic Efron & Tibshirani "law school" sample (An Introduction to
- * the Bootstrap, 1993) — n = 15 schools, each with an average entrance-exam score
- * (LSAT) and undergraduate grade-point average (GPA). We bootstrap the Pearson
- * correlation between the two. Its standard error has no clean closed form, which
- * is exactly what made it the textbook motivation for the bootstrap. Source and
- * license are cited with the data below and echoed by the JS runner.
+ * The data is the classic Efron & Tibshirani "law school" sample (An Introduction
+ * to the Bootstrap, 1993). It has n = 15 schools, each with an average entrance exam
+ * score (LSAT) and an average undergraduate grade point average (GPA), and we
+ * bootstrap the Pearson correlation between the two. The standard error of a
+ * correlation doesn't have a simple closed form, which makes it a textbook case for
+ * the bootstrap. The source and license are cited with the data below, and printed
+ * by the JS runner.
  *
- * Compiled to WASM by `asc` (see asconfig.json) and driven by index.js.
+ * Compiled to WASM by `asc` (see asconfig.json) and run by index.js.
  */
 
-// `fast-prng-wasm/assembly` re-exports each generator as its own namespace. Every
-// generator exports the same function names (float53, uint64, ...), so the
-// namespaces are what keep them from colliding. Importing it pulls in the SIMD
-// generators too, so compiling requires `--enable simd` (set in asconfig.json).
+// `fast-prng-wasm/assembly` exports each generator as its own namespace. Every
+// generator has the same function names (float53, uint64, ...), and the namespaces
+// keep them from colliding. This import also pulls in the SIMD generators, so
+// compiling requires `--enable simd` (set in asconfig.json).
 import { Xoroshiro128Plus, PCG } from 'fast-prng-wasm/assembly';
 
-// To compile only one algorithm - and, for the non-SIMD generators, without the
-// SIMD flag - import each generator directly instead, e.g.:
+// To compile only one algorithm, import that generator directly instead (the
+// non-SIMD generators then don't need the SIMD flag), e.g.:
 //   import * as Xoroshiro128Plus from 'fast-prng-wasm/assembly/prng/xoroshiro128plus';
 
-// Raw entropy has to come from the host — WASM has no ambient randomness — but the
-// seeding otherwise belongs in here. `nextSeed()` is one fresh, high-quality 64-bit
-// value per call, supplied by the JS runner (see index.js). `@external("env", ...)`
-// binds it under `env`; a bare `declare function` would bind under this module's own
-// name and fail to instantiate.
+// WASM doesn't have its own source of randomness, so the seed values have to come
+// from the host. Everything else about seeding is done in here. Each call to
+// `nextSeed()` returns a new high-quality 64-bit value from the JS runner (see
+// index.js). `@external("env", ...)` imports it from the `env` module. A plain
+// `declare function` would be imported from a module with this file's name instead,
+// and instantiation would fail.
 @external("env", "nextSeed")
 declare function nextSeed(): u64;
 
 /**
- * The paired sample: average LSAT score and GPA for 15 U.S. law schools. The two
- * arrays are aligned by index — LSAT[i] and GPA[i] are the same school.
+ * The average LSAT score and GPA for each of 15 US law schools. The two arrays
+ * line up by index, so LSAT[i] and GPA[i] are the same school.
  *
- * Source: Efron & Tibshirani, "An Introduction to the Bootstrap" (1993), Table 3.1 —
- * a random sample of 15 of the 82 US law schools in the 1973 entering-class study.
- * Distributed as the `law` dataset in the CRAN `bootstrap` package (BSD-3-Clause);
- * see https://rdrr.io/cran/bootstrap/man/law.html. The 15 numeric pairs are raw
- * facts (not copyrightable), verified against that dataset: the sample Pearson
- * correlation is 0.7763745.
+ * Source: Efron & Tibshirani, "An Introduction to the Bootstrap" (1993), Table 3.1.
+ * It's a random sample of 15 of the 82 US law schools in the 1973 entering class study.
+ * The data is distributed as the `law` dataset in the CRAN `bootstrap` package
+ * (BSD-3-Clause), see https://rdrr.io/cran/bootstrap/man/law.html
+ * The 15 pairs of numbers are raw facts (not copyrightable), and were checked
+ * against that dataset. The sample Pearson correlation is 0.7763745.
  */
 const LSAT: StaticArray<f64> = [576, 635, 558, 578, 666, 580, 555, 661, 651, 605, 653, 575, 545, 572, 594];
 const GPA:  StaticArray<f64> = [3.39, 3.30, 2.81, 3.03, 3.44, 3.07, 3.00, 3.43, 3.36, 3.13, 3.12, 2.74, 2.76, 2.88, 2.96];
 const N: i32 = 15;
 
-// Seed each generator from the host randomness source, pulling exactly as many
-// seeds as it needs (SEED_COUNT: Xoroshiro128+ 2, PCG 1). These top-level calls run
-// in the module's start function during WebAssembly.instantiate, when the import is
-// already available. Manual seeding stays available too: pass explicit u64 values to
-// setSeeds(...) for a fixed, reproducible stream.
+// seed each generator from the host, with as many seeds as it needs (its SEED_COUNT,
+// which is 2 for Xoroshiro128+ and 1 for PCG). These top-level calls run in the
+// module's start function during WebAssembly.instantiate, when the import is already
+// available. For a fixed, reproducible stream, pass explicit u64 values to
+// setSeeds(...) instead.
 Xoroshiro128Plus.setSeeds(nextSeed(), nextSeed());
 PCG.setSeeds(nextSeed());
 
-// The observed statistic is a property of the data alone, so it is computed once at
-// load and is identical no matter which generator does the resampling.
+// the observed correlation only depends on the data, so we compute it once at load.
+// It's the same whichever generator does the resampling.
 const OBSERVED: f64 = observedPearson();
 
-// Results of the most recent run(), exposed through the scalar getters below.
+// results of the most recent run, which the getters at the bottom of this file return
 let _standardError: f64 = 0;
 let _percentileLow: f64 = 0;
 let _percentileHigh: f64 = 0;
@@ -79,9 +81,9 @@ let _bcaHigh: f64 = 0;
 let _validReplicates: i32 = 0;
 
 /**
- * Pearson correlation from accumulated sums over `n` paired points. Returns NaN
- * when either variable has zero variance (an all-identical resample), which the
- * caller skips.
+ * Computes the Pearson correlation of `n` paired points from their accumulated sums.
+ * Returns NaN when either variable has zero variance (a resample where every point
+ * is the same), and the caller skips those.
  */
 // @ts-ignore: top level decorators are supported in AssemblyScript
 @inline
@@ -94,7 +96,7 @@ function correlationFromSums(n: f64, sx: f64, sy: f64, sxx: f64, syy: f64, sxy: 
     return cov / Math.sqrt(denom);
 }
 
-/** Pearson correlation of the full observed sample (LSAT vs GPA). */
+/** Computes the Pearson correlation of the full observed sample (LSAT vs GPA). */
 function observedPearson(): f64 {
     let sx: f64 = 0, sy: f64 = 0, sxx: f64 = 0, syy: f64 = 0, sxy: f64 = 0;
     for (let i = 0; i < N; i++) {
@@ -106,9 +108,10 @@ function observedPearson(): f64 {
 }
 
 /**
- * Quantile at probability `p` (0..1) of a sorted array, using the type-7 linear
- * interpolation that R's `quantile` and NumPy's `percentile` use by default — so
- * anyone checking these intervals against those tools gets identical numbers.
+ * Returns the quantile at probability `p` (0..1) of a sorted array. Uses type-7
+ * linear interpolation, which is the default in R's `quantile` and NumPy's
+ * `percentile`, so these intervals can be checked against those tools and give the
+ * same numbers.
  */
 function type7Quantile(sorted: Float64Array, count: i32, p: f64): f64 {
     if (count == 1) return unchecked(sorted[0]);
@@ -123,9 +126,10 @@ function type7Quantile(sorted: Float64Array, count: i32, p: f64): f64 {
 }
 
 /**
- * Standard normal CDF, Φ(x). Zelen & Severo rational approximation (Abramowitz &
- * Stegun 26.2.17), |error| < 7.5e-8 — ample next to the Monte Carlo error at n = 15.
- * No AssemblyScript stats library provides this, so it is implemented here.
+ * Returns the standard normal CDF at `x`. Uses the Zelen & Severo rational
+ * approximation (Abramowitz & Stegun 26.2.17), which has an absolute error below
+ * 7.5e-8. That's far smaller than the Monte Carlo error at n = 15.
+ * (AssemblyScript's standard library doesn't include one, so it's implemented here)
  */
 function normalCDF(x: f64): f64 {
     const b1: f64 =  0.319381530;
@@ -134,17 +138,18 @@ function normalCDF(x: f64): f64 {
     const b4: f64 = -1.821255978;
     const b5: f64 =  1.330274429;
     const p: f64  =  0.2316419;
-    const invSqrt2Pi: f64 = 0.3989422804014327;   // 1 / sqrt(2π)
+    const invSqrt2Pi: f64 = 0.3989422804014327;   // 1 / sqrt(2 * pi)
     const ax = Math.abs(x);
     const t = 1.0 / (1.0 + p * ax);
     const pdf = invSqrt2Pi * Math.exp(-0.5 * ax * ax);
-    const tail = pdf * t * (b1 + t * (b2 + t * (b3 + t * (b4 + t * b5))));  // = 1 − Φ(ax)
+    const tail = pdf * t * (b1 + t * (b2 + t * (b3 + t * (b4 + t * b5))));  // the upper tail, 1 - CDF(ax)
     return x >= 0 ? 1.0 - tail : tail;
 }
 
 /**
- * Inverse standard normal CDF, Φ⁻¹(p). Acklam's rational approximation, relative
- * error < 1.15e-9. Paired with {@link normalCDF} for the BCa endpoint adjustment.
+ * Returns the inverse of the standard normal CDF at probability `p`. Uses Acklam's
+ * rational approximation, which has a relative error below 1.15e-9. BCa uses this
+ * together with {@link normalCDF} to adjust its endpoints.
  */
 function normalInv(p: f64): f64 {
     const a1: f64 = -3.969683028665376e+01, a2: f64 =  2.209460984245205e+02,
@@ -176,10 +181,11 @@ function normalInv(p: f64): f64 {
 }
 
 /**
- * BCa acceleration `a`, estimated by jackknife over the observed sample: the
- * standardized third moment of the leave-one-out correlations. Depends only on the
- * data, so it is the same for every generator and every run. Each leave-one-out
- * correlation is computed by subtracting one point from the full-sample sums.
+ * Estimates the BCa acceleration `a` with a jackknife over the observed sample.
+ * It's the standardized third moment of the leave-one-out correlations (the
+ * correlation with each point left out in turn). It only depends on the data, so
+ * it's the same for every generator and every run. Each leave-one-out correlation
+ * is computed by subtracting one point from the sums of the full sample.
  */
 function jackknifeAcceleration(): f64 {
     let fsx: f64 = 0, fsy: f64 = 0, fsxx: f64 = 0, fsyy: f64 = 0, fsxy: f64 = 0;
@@ -207,7 +213,7 @@ function jackknifeAcceleration(): f64 {
     return num / (6.0 * Math.pow(den, 1.5));
 }
 
-/** One BCa interval endpoint at target level `alpha`, given the bias correction z0. */
+/** Returns one endpoint of the BCa interval, for the level `alpha` and the bias correction `z0`. */
 function bcaEndpoint(sorted: Float64Array, count: i32, z0: f64, accel: f64, alpha: f64): f64 {
     const zAlpha = normalInv(alpha);
     const adjusted = z0 + (z0 + zAlpha) / (1.0 - accel * (z0 + zAlpha));
@@ -215,9 +221,10 @@ function bcaEndpoint(sorted: Float64Array, count: i32, z0: f64, accel: f64, alph
 }
 
 /**
- * Reduces the bootstrap replicates to the reported statistics: the bootstrap
- * standard error, a 95% percentile interval, and a 95% BCa interval. Fills the
- * module-level result globals; read them via the getters below.
+ * Computes the reported statistics from the bootstrap replicates (the standard
+ * error, a 95% percentile interval, and a 95% BCa interval). The results are stored
+ * in the module-level variables above, and are read through the getters at the
+ * bottom of this file.
  */
 function summarize(replicates: Float64Array, valid: i32): void {
     _validReplicates = valid;
@@ -228,7 +235,7 @@ function summarize(replicates: Float64Array, valid: i32): void {
         return;
     }
 
-    // Bootstrap standard error = sample standard deviation of the replicates.
+    // the bootstrap standard error is the sample standard deviation of the replicates
     let mean: f64 = 0;
     for (let i = 0; i < valid; i++) mean += unchecked(replicates[i]);
     mean /= <f64>valid;
@@ -239,19 +246,21 @@ function summarize(replicates: Float64Array, valid: i32): void {
     }
     _standardError = valid > 1 ? Math.sqrt(sumSq / <f64>(valid - 1)) : 0;
 
-    // Sort a copy of exactly the valid portion so any skipped tail can't sort in.
+    // sort a copy of only the valid replicates, so that unused slots at the end of
+    // the array aren't sorted in
     const sorted = new Float64Array(valid);
     for (let i = 0; i < valid; i++) unchecked(sorted[i] = replicates[i]);
     sorted.sort((a: f64, b: f64): i32 => a < b ? -1 : (a > b ? 1 : 0));
 
-    // Percentile interval: the 2.5th / 97.5th percentiles, read directly.
+    // the percentile interval is the 2.5th and 97.5th percentiles, read directly
     _percentileLow = type7Quantile(sorted, valid, 0.025);
     _percentileHigh = type7Quantile(sorted, valid, 0.975);
 
-    // BCa interval: shift the percentile levels by the bias correction z0 (how the
-    // replicate median sits relative to the observed statistic) and the acceleration
-    // (how the statistic's variance changes with its value). For a skewed statistic
-    // these pull the interval off the plain percentiles.
+    // the BCa interval reads its percentiles at shifted levels. The shift comes from
+    // the bias correction z0 (where the median of the replicates sits relative to the
+    // observed statistic) and the acceleration (how the statistic's variance changes
+    // with its value). For a skewed statistic, these move the interval away from the
+    // plain percentiles.
     let less = 0;
     for (let i = 0; i < valid; i++) if (unchecked(replicates[i]) < OBSERVED) less++;
     const z0 = normalInv(<f64>less / <f64>valid);
@@ -261,9 +270,9 @@ function summarize(replicates: Float64Array, valid: i32): void {
 }
 
 /**
- * Runs the bootstrap with Xoroshiro128+: draws `resampleCount` resamples of the
- * 15-point dataset (each N indices, with replacement), computes each resample's
- * Pearson correlation, and summarizes. The resample loop is the hot path —
+ * Runs the bootstrap with Xoroshiro128+. Draws `resampleCount` resamples of the
+ * dataset (N indices each, with replacement), computes the Pearson correlation of
+ * each one, and summarizes them. The resample loop is the hot path, with
  * resampleCount * N random draws.
  */
 export function runXoroshiro128Plus(resampleCount: i32): void {
@@ -272,15 +281,17 @@ export function runXoroshiro128Plus(resampleCount: i32): void {
     for (let b = 0; b < resampleCount; b++) {
         let sx: f64 = 0, sy: f64 = 0, sxx: f64 = 0, syy: f64 = 0, sxy: f64 = 0;
         for (let i = 0; i < N; i++) {
-            // Uniform index in [0, N): float53() is in [0, 1), so this is floor for
-            // non-negative values. The modulo-style bias is bounded by ~N/2^53.
+            // a uniform index in [0, N). float53() is in [0, 1), and the i32 cast
+            // truncates (the same as floor for non-negative values). The bias from
+            // mapping to N values is at most about N / 2^53.
             const idx = <i32>(Xoroshiro128Plus.float53() * <f64>N);
             const x = unchecked(LSAT[idx]);
             const y = unchecked(GPA[idx]);
             sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
         }
         const r = correlationFromSums(<f64>N, sx, sy, sxx, syy, sxy);
-        // Skip the astronomically-rare all-identical resample (zero variance -> NaN).
+        // skip a resample where every point is the same (zero variance gives NaN).
+        // This is extremely rare.
         if (isFinite(r)) {
             unchecked(replicates[valid] = r);
             valid++;
@@ -290,9 +301,9 @@ export function runXoroshiro128Plus(resampleCount: i32): void {
 }
 
 /**
- * Runs the same bootstrap with PCG. Identical to {@link runXoroshiro128Plus} apart
- * from the generator namespace — kept as its own loop so each generator's draw call
- * is explicit and its timing is measured directly.
+ * Runs the same bootstrap with PCG. It's identical to {@link runXoroshiro128Plus}
+ * apart from the generator namespace. We keep it as a separate loop so that each
+ * generator's call is explicit, and each one is timed directly.
  */
 export function runPCG(resampleCount: i32): void {
     const replicates = new Float64Array(resampleCount);
@@ -314,26 +325,26 @@ export function runPCG(resampleCount: i32): void {
     summarize(replicates, valid);
 }
 
-/** The Pearson correlation of the observed sample (≈ 0.776), a property of the data. */
+/** Returns the Pearson correlation of the observed sample (about 0.776). */
 export function observedCorrelation(): f64 { return OBSERVED; }
 
-/** Bootstrap estimate of the standard error of the correlation. */
+/** Returns the bootstrap estimate of the correlation's standard error. */
 export function standardError(): f64 { return _standardError; }
 
-/** Lower bound of the 95% percentile confidence interval. */
+/** Returns the lower bound of the 95% percentile confidence interval. */
 export function percentileLow(): f64 { return _percentileLow; }
 
-/** Upper bound of the 95% percentile confidence interval. */
+/** Returns the upper bound of the 95% percentile confidence interval. */
 export function percentileHigh(): f64 { return _percentileHigh; }
 
-/** Lower bound of the 95% BCa confidence interval. */
+/** Returns the lower bound of the 95% BCa confidence interval. */
 export function bcaLow(): f64 { return _bcaLow; }
 
-/** Upper bound of the 95% BCa confidence interval. */
+/** Returns the upper bound of the 95% BCa confidence interval. */
 export function bcaHigh(): f64 { return _bcaHigh; }
 
-/** Number of resamples actually used (equals the requested count unless a degenerate one was skipped). */
+/** Returns the number of resamples that were used (the requested count, minus any that were skipped). */
 export function validReplicates(): i32 { return _validReplicates; }
 
-/** The sample size, n. */
+/** Returns the sample size, n. */
 export function sampleSize(): i32 { return N; }
