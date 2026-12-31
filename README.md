@@ -5,7 +5,7 @@
 
 High-performance, SIMD-accelerated WebAssembly pseudo random number generators (PRNGs) with a seamless TypeScript interface. Offers seeding for reproducible streams, parallel generation, and bulk throughput.
 
-**Perfect for:** Simulations, Monte Carlo methods, games, procedural generation, parallel computations
+**Useful for:** Simulations, Monte Carlo methods, games, procedural generation, parallel computations
 
 - [Quick Start](#quick-start)
 - [Features](#features)
@@ -27,7 +27,7 @@ npm install fast-prng-wasm
 ```typescript
 import { RandomGenerator } from 'fast-prng-wasm';
 
-const gen = new RandomGenerator();  // Xoroshiro128+ SIMD is default
+const gen = new RandomGenerator();  // Xoroshiro128+ is the default (SIMD where available)
 console.log(gen.float());           // random 53-bit float (number) in [0, 1)
 console.log(gen.int53());           // random 53-bit int (number)
 console.log(gen.int64());           // random 64-bit int (bigint)
@@ -36,7 +36,7 @@ console.log(gen.int64());           // random 64-bit int (bigint)
 ## Features
 
 - **🚀 High Performance** - Optimized for speed and SIMD-accelerated
-- **📊 Vetted Algorithms** - Pass BigCrush & PractRand; PCG has no weak low-order bits
+- **📊 Vetted Algorithms** - Well-studied published generators (see [PRNG Algorithms](#prng-algorithms)); PCG has no weak low-order bits
 - **⚡ Bulk Generation** - Single values or bulk array fills
 - **🎯 Simple API** - Clean TypeScript interface, no memory-management required
 - **🔢 Multiple Formats** - 64-bit `bigint`, 53-bit int, 32-bit int, and 53-bit float
@@ -54,11 +54,14 @@ console.log(gen.int64());           // random 64-bit int (bigint)
 | **Xoroshiro128+** | *Very* fast, smaller state - excellent balance for most applications, fastest provided here | 64-bit | 128 bits | 2<sup>128</sup> | ✅ |
 | **PCG (XSH RR)** | Small state, fast; excellent statistical quality with no weak low-order bits, and the least predictable of the three — the most compact generator here, with a 2<sup>64</sup> period that's ample for typical use | 32-bit | 64 bits | 2<sup>64</sup> | ❌ |
 
-The included algorithms were chosen for their high speed, parallelization support, and statistical quality. They pass rigorous statistical tests (BigCrush, PractRand) and provide excellent uniformity, making them suitable for Monte Carlo simulations and other applications requiring high-quality pseudo-randomness.
+The included algorithms were chosen for their high speed, parallelization support, and statistical quality, and are suitable for Monte Carlo simulations and similar applications. Their published test results are not the same:
+
+- **Xoshiro256+ and Xoroshiro128+** are designed for generating floating-point numbers from the upper 53 bits of each output, which is how `float()`, `coord()` and `int53()` use them here (`int32()` uses the upper 32 bits). Their authors [report](https://prng.di.unimi.it/) that the lowest bits have low linear complexity and fail linearity tests, and that Xoroshiro128+ also fails a Hamming-weight dependency test after 5 TB of output. `int64()` returns all 64 bits, including those low bits.
+- **PCG** was designed to pass TestU01's BigCrush, and its author reports that this variant (`pcg32`) passes PractRand out to 32 TB ([details](https://www.pcg-random.org/posts/pcg-passes-practrand.html)).
 
 The ECMAScript spec leaves `Math.random()`'s algorithm implementation-defined, which means it can vary by engine (the major engines have in practice [converged on xorshift128+](https://v8.dev/blog/math-random)). In contrast, this library offers fixed algorithms that produce identical results on every engine and are appropriate for more tailored use cases.
 
-**SIMD (Single Instruction, Multiple Data)** generates 2 random numbers simultaneously, theoretically doubling throughput when using array output methods.
+**SIMD (Single Instruction, Multiple Data)** generates 2 random numbers at a time. In theory that doubles throughput for the array output methods. In practice the gain is smaller, and it varies by method and algorithm.
 
 > **⚠️ Security Note:** These PRNGs are NOT cryptographically secure. Do not use for cryptography or security-sensitive applications, as they are not resilient against attacks that could reveal sequence history.
 
@@ -93,7 +96,7 @@ Pin a version for production, e.g. `https://unpkg.com/fast-prng-wasm@1.2.3`. See
 ### The Basics
 
 ```typescript
-const gen = new RandomGenerator();      // Xoroshiro128Plus_SIMD, auto-seeded
+const gen = new RandomGenerator();      // Xoroshiro128+ (SIMD where available), auto-seeded
 console.log(gen.int64());               // unsigned 64-bit int (bigint)
 console.log(gen.int53());               // unsigned 53-bit int (number)
 console.log(gen.int32());               // unsigned 32-bit int (number)
@@ -112,7 +115,7 @@ The internal WASM binary is instantiated automatically when a `RandomGenerator` 
 
 The fastest way to get random numbers **in bulk** is to use the `*Array()` methods of `RandomGenerator`. Each call fills a WASM memory buffer with the next 1000 (by default) random numbers, and returns a view of the buffer as an appropriate [`TypedArray`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/TypedArray): either `BigUint64Array` for `int64Array()`, or `Float64Array` for all other methods.
 
-> **💡 SIMD Performance:** Array methods **MUST** be used to realize the additional throughput offered by SIMD-enabled PRNG algorithms. These have higher throughput because they produce 2 random numbers at the same time with WASM's 128-bit SIMD support) .
+> **💡 SIMD Performance:** Array methods **MUST** be used to realize the additional throughput offered by SIMD-enabled PRNG algorithms. These have higher throughput because they produce 2 random numbers at the same time with WASM's 128-bit SIMD support.
 
 #### Bulk Fill Example
 ```typescript
@@ -128,7 +131,7 @@ numberArray = gen.floatArray();           // 1000 floats in [0, 1)
 ```
 
 #### WASM Array Memory Buffer
-> **⚠️ Reused Buffer Warning:** The array returned by these methods is actually a `DataView` looking at a portion of WebAssembly memory. For performance, this memory buffer is **reused between calls** to the `*Array()` methods by default (to minimize WASM-JS boundary crossing time), so **you must actually consume (e.g. read/copy) the output between each call** (unless using the `copy` param).
+> **⚠️ Reused Buffer Warning:** The array returned by these methods is a typed array view of a portion of WebAssembly memory. For performance, this memory buffer is **reused between calls** to the `*Array()` methods by default (to minimize WASM-JS boundary crossing time), so **you must actually consume (e.g. read/copy) the output between each call** (unless using the `copy` param).
 
 ```typescript
 const gen = new RandomGenerator();
@@ -173,7 +176,7 @@ const gen2 = new RandomGenerator(PRNGType.PCG, null, null, 42);
 randomArray = gen2.floatArray();          // 42 floats in [0, 1)
 ```
 
-> **⚙ Memory Constraint Note:** The `outputArraySize` parameter is **immutable after construction** due to intentional memory constraints. We use AssemblyScript's stub runtime for performance, but it employs a simple bump allocator that never frees memory. `asconfig.release.json` specifies a fixed WASM memory size of 1 page (64KB) - intentionally kept small to limit resources, but enough space for the default of 1000 numbers. This allows a maximum array size of ~3000 elements, considering that we allocate 2 types for each generator.
+> **⚙ Memory Constraint Note:** The `outputArraySize` parameter is **immutable after construction** due to intentional memory constraints. We use AssemblyScript's stub runtime for performance, but it employs a simple bump allocator that never frees memory. `asconfig.release.json` specifies a fixed WASM memory size of 1 page (64KB) - intentionally kept small to limit resources, but enough space for the default of 1000 numbers. This allows a maximum array size of about 4000 elements, considering that we allocate 2 types for each generator.
 
 Arrays exceeding memory limits will fail at construction:
 > ```typescript
@@ -194,14 +197,14 @@ const anotherGen = new RandomGenerator(PRNGType.Xoshiro256Plus);
 console.log(anotherGen.seedCount);              // 4
 ```
 
-Using high quality seeds is important, as summarized on Vigna's [Xoshiro page](https://prng.di.unimi.it/):
-> We suggest to use [SplitMix64](https://prng.di.unimi.it/splitmix64.c) to initialize the state of our generators starting from a 64-bit seed, as [research has shown](https://dl.acm.org/citation.cfm?doid=1276927.1276928) that initialization must be performed with a generator radically different in nature from the one initialized to avoid correlation on similar seeds.
+Using high quality seeds is important. Vigna's [Xoshiro page](https://prng.di.unimi.it/) recommends:
+> We suggest to use SplitMix to initialize the state of a generator starting from a 64-bit seed.
 
 Per this guidance, automatic seeding using `seed64Array()` internally is done with SplitMix64.
 
 ### Parallel Generators & Sharing Seeds
 
-Some PRNG applications may require several (or very many) instances of a PRNG running in parallel - for example, multithreaded or distributed computing processes. In this case it is recommended to use the same set of seeds across all parallel generator instances **in combination with** a unique jump count or stream increment. This approach essentially ensures that randomness quality is maximized across all parallel instances.
+Some PRNG applications may require several (or very many) instances of a PRNG running in parallel - for example, multithreaded or distributed computing processes. In this case it is recommended to use the same set of seeds across all parallel generator instances **in combination with** a unique jump count or stream increment. This gives every instance its own stream of the same generator, so that their outputs don't overlap.
 
 See the [`pmc` demo](examples/pmc) for an example that follows this approach, with each generator instance running in a different Node worker thread.
 
@@ -264,14 +267,14 @@ Xoroshiro128Plus.uint64Array(arr);                    // generate & fill
 See the [`assemblyscript-consumer` example](examples/assemblyscript-consumer) for a complete, compilable project.
 
 > **⚠️ Thread Safety Warning ⚠️:**
-> WASM PRNG implemetations use top-level internal state and functions to
+> WASM PRNG implementations use top-level internal state and functions to
 > prevent the accumulation of small overhead that comes with using classes.
 > 
-> While they are encapsulted within namespaces so as not to interfere with
+> While they are encapsulated within namespaces so as not to interfere with
 > your own AssemblyScript project's global namespace, this also means that
 > they are NOT THREAD SAFE WITHIN WASM DIRECTLY.
 > 
-> To acheive thread safety from the JS runtime calling your AssemvblyScript WASM
+> To achieve thread safety from the JS runtime calling your AssemblyScript WASM
 > project binary, it must be structured in such a way as to create separate WASM 
 > instances from JS. This is the approach used by the included JavaScript/TypeScript wrapper API.
 
@@ -312,55 +315,54 @@ A richer Vite + React app showing what this library offers beyond `Math.random`
 #### [**`assemblyscript-consumer` - AssemblyScript Integration**](examples/assemblyscript-consumer)
 Using the PRNGs directly from another AssemblyScript project (no JS wrapper)
 - Imports the AssemblyScript sources and compiles them into your own WASM
-- Manual seeding, bulk array fill, and in-WASM Monte Carlo π estimation
+- Bootstraps a correlation with two generators, entirely in WASM, seeded from the host
 
 ## Testing & Verification
 
-This library employs a dual-layer testing strategy to ensure algorithm correctness and statistical quality:
+The test suite has two layers. Together they check algorithm correctness and catch statistical problems in the implementations. They test this library's code, and don't replace the published test results discussed under [PRNG Algorithms](#prng-algorithms).
 
-**AssemblyScript Unit Tests** validate core algorithm implementations:
-- **Determinism:** 10K-sample sequences match exactly with same seeds (chance coincidence effectively zero)
-- **Uniqueness:** 10K consecutive values confirmed unique (collision probability ~10⁻¹²)
-- **Range validation:** 10K samples verify correct boundaries (high/low bit coverage >99.99%)
-- **Uniformity smoke tests:** Basic quartile distribution checks across 100K samples
-- **Monte Carlo smoke tests:** π estimation within expected tolerance across 100K samples
+**AssemblyScript Unit Tests** check the core algorithm implementations:
+- **Determinism:** 10K-sample sequences match exactly with the same seeds
+- **Uniqueness:** 10K consecutive 64-bit values are all different (collision probability ~10⁻¹²)
+- **Range validation:** 10K samples all fall within each output format's range
+- **Uniformity smoke tests:** each quartile of 100K samples holds 25K ± 1K values (about 7 standard deviations)
+- **Monte Carlo smoke tests:** π estimated from 100K points is within ±0.02 (about 4 standard errors)
 
-**JavaScript Integration Tests** provide rigorous statistical validation:
-- **Chi-square uniformity:** 1M samples detect deviations as small as 0.3% (>99.9% confidence)
-- **Serial correlation:** 100K samples verify independence with standard error ~0.003 (>99.9% confidence)
-- **Monte Carlo π estimation:** 1M samples with tolerance ±0.01 (>99.9% confidence)
-- **Randomized edge case testing:** 10 iterations per test with freshly generated random seeds on each run to catch edge cases fixed seeds might miss
+**JavaScript Integration Tests** run statistical checks on the output:
+- **Chi-square uniformity:** 1M samples in 10 bins (20 for `coord()`), compared with the 95% critical value, with up to 3 attempts. This reliably catches a bin that is off by about 2% or more. A correct generator fails all 3 attempts about once in 8,000 runs of a test
+- **Serial correlation:** the correlation between consecutive values over 100K samples must be below 0.05 (the standard error is ~0.003, so this only catches gross correlation)
+- **Monte Carlo π estimation:** π estimated from 1M points is within ±0.01 (about 6 standard errors)
+- **Randomized seed testing:** 10 iterations per test with freshly generated random seeds on each run, to catch cases that fixed seeds might miss
 
 All algorithms are tested for uniqueness, full-range output, array method consistency, and parallel stream independence. The test suite maintains >90% code coverage across both AssemblyScript and JavaScript layers.
 
-| Test Type | Sample Size | Statistical Power | Purpose |
-|-----------|-------------|-------------------|---------|
-| AS: Deterministic | 10K | N/A (deterministic) | Algorithm correctness |
-| AS: Distribution | 100K | >99% confidence | Smoke testing |
-| JS: Chi-square | 1M | >99.9% confidence | Uniformity validation |
-| JS: Correlation | 100K | >99.9% confidence | Independence validation |
-| JS: Monte Carlo | 1M | >99.9% confidence | Comprehensive validation |
+| Test Type | Sample Size | Pass Condition | Purpose |
+|-----------|-------------|----------------|---------|
+| AS: Deterministic | 10K | Exact match | Algorithm correctness |
+| AS: Distribution | 100K | Quartiles within ±4%, π within ±0.02 | Smoke testing |
+| JS: Chi-square | 1M | Below the 95% critical value (3 attempts) | Uniformity check |
+| JS: Correlation | 100K | Correlation below 0.05 | Independence check |
+| JS: Monte Carlo | 1M | π within ±0.01 | End-to-end check |
 
 ## Performance
 
-The goal is fast **bulk** random number generation in WASM: array fills that amortize the JS/WASM boundary, with SIMD able to nearly double array throughput for supported algorithms. For a single value, `Math.random()` is a native intrinsic and hard to beat, but the advantage this lib brings instead is amortized bulk generation and the capabilities `Math.random()` lacks (such as seeding, parallel streams, multiple output formats, and potentially much larger periods).
+The goal is fast **bulk** random number generation in WASM: array fills that amortize the JS/WASM boundary, with SIMD adding further array throughput for supported algorithms. For a single value, `Math.random()` is a native intrinsic and hard to beat, but the advantage this lib brings instead is amortized bulk generation and the capabilities `Math.random()` lacks (such as seeding, parallel streams, multiple output formats, and potentially much larger periods).
 
 Generator algorithms are implemented in [AssemblyScript](https://www.assemblyscript.org/), a variant of TypeScript that compiles to WASM.
 
 #### Key performance advantages:
 - PRNG algorithms chosen for speed
-- WASM is faster than JS by design
 - AssemblyScript project structure and compilation are optimized for speed
 - Bulk array generation minimizes JS/WASM boundary crossing overhead
 - Reusing WASM array memory avoids alloc delays and heap fragmentation
-- SIMD acceleration can nearly double throughput for supported algorithms
+- SIMD acceleration adds array throughput for supported algorithms
 - Monte Carlo unit square vs unit circle test included for validation
 
 > ⚡ Additional performance stats coming soon! ⚡
 
 #### Arrays Deep Dive
 
-For a detailed explanation of **why array methods are several times faster** than single-value methods, see **[Understanding Performance: Why Array Methods Are Faster](examples/basic-usage#understanding-performance-why-array-methods-are-faster)**
+For a detailed explanation of **why array methods are faster** than single-value methods, see **[Understanding Performance: Why Array Methods Are Faster](examples/basic-usage#understanding-performance-why-array-methods-are-faster)**
 
 ## Compatibility
 
@@ -371,25 +373,26 @@ For a detailed explanation of **why array methods are several times faster** tha
 | 18 | All features, but EOL (not tested) |
 | 16.4+ | All features, but EOL (not tested) |
 | 15.0 | All features except SIMD (not tested) |
-| <15 | No SIMD, No `bigint` (not tested) |
+| <15 | Not supported (no WebAssembly `bigint` support) |
 
 > Node 18+ is required. Older versions may work but are not tested or supported (Node 16 reached EOL in September 2023).
 
 ### Browsers
 All modern browsers are fully supported. 
 
-| Browser | Full Support | Partial (No SIMD) | Degraded (No `bigint`) |
-|---------|--------------|-------------------|------------------------|
-| Chrome  | 91+ | 85 | 57 |
-| Edge    | 91+ | 85 | 16 |
-| Safari  | 16.4+ | 14.1 | 11 |
-| Firefox | 89+ | 78 | 52 |
-| Opera   | 77+ | 71 | 44 |
+| Browser | Full Support | Partial (No SIMD) |
+|---------|--------------|-------------------|
+| Chrome  | 91+ | 85 |
+| Edge    | 91+ | 85 |
+| Safari  | 16.4+ | 14.1 |
+| Firefox | 89+ | 78 |
+| Opera   | 77+ | 71 |
+
+Older browsers aren't supported. Every generator is seeded by passing `bigint` values into WASM, which they can't do.
 
 Check caniuse.com for other browser support:
  - [WASM SIMD](https://caniuse.com/wasm-simd) - Indicates Full Support
- - [WASM bigint](https://caniuse.com/wasm-bigint) - Support for everything except SIMD
- - [WASM](https://caniuse.com/wasm) - Basic support (53-bit int and float `number` but no 64-bit `bigint`)
+ - [WASM bigint](https://caniuse.com/wasm-bigint) - Required. Support for everything except SIMD
 
 ### Automatic SIMD Selection
 
