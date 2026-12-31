@@ -52,7 +52,7 @@ export function ThroughputPanel() {
     const next: RateMap = {};
     for (const mode of MODES) {
       for (const d of COMPARISON_DESCRIPTORS) {
-        // Let the browser paint between generators so bars fill in progressively.
+        // let the browser paint between generators, so that the bars fill in one at a time
         await sleep(0);
         const result = measureThroughput(mode, d);
         next[d.id] = { ...next[d.id], [mode]: result ? result.floatsPerSecond : null };
@@ -70,26 +70,26 @@ export function ThroughputPanel() {
           {running ? 'Measuring…' : ranOnce ? 'Measure again' : 'Run benchmark'}
         </button>
         <span className="muted">
-          Measured live on your machine, right now — descriptive, not a benchmark claim.
+          Measured live on your machine, right now. Descriptive, not a benchmark claim.
         </span>
       </div>
 
       <div className="throughput__chart">
-        <h3 className="throughput__title">Bulk array fill — <code>floatArray()</code> vs a <code>Math.random()</code> loop</h3>
+        <h3 className="throughput__title">Bulk array fill - <code>floatArray()</code> vs a <code>Math.random()</code> loop</h3>
         <p className="muted throughput__sub">
-          The library fills its reused WASM buffer; SIMD does two lanes per step. This is the win —
-          amortized boundary crossing plus SIMD throughput.
+          The library fills its reused WASM buffer, and SIMD generates two values per step. The
+          library is faster here because it crosses the JS/WASM boundary once per array (instead of
+          once per value), and because of SIMD.
         </p>
         <BarChart bars={toBars('bulk', rates)} />
       </div>
 
       <div className="throughput__chart">
-        <h3 className="throughput__title">Single value — <code>float()</code> vs <code>Math.random()</code></h3>
+        <h3 className="throughput__title">Single value - <code>float()</code> vs <code>Math.random()</code></h3>
         <p className="muted throughput__sub">
-          One value at a time, with no amortized boundary crossing. A native <code>Math.random</code>{' '}
-          is a hard-to-beat intrinsic, so single-value throughput lands in the same ballpark — sometimes
-          ahead, sometimes behind, depending on the algorithm and engine. The decisive win is bulk + SIMD
-          above, not single values.
+          One value at a time, so the library crosses the JS/WASM boundary for every value. A native{' '}
+          <code>Math.random</code> doesn't have that overhead, and is usually faster here. The library
+          is faster for the bulk fills above (especially with SIMD), not for single values.
         </p>
         <BarChart bars={toBars('single', rates)} />
       </div>

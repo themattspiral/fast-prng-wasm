@@ -10,11 +10,14 @@ export interface StartMessage {
   target: number | null;
 }
 
-export interface StopMessage { type: 'stop'; }
-
-export type InboundMessage = StartMessage | StopMessage;
-
 export type OutboundMessage =
-  | { type: 'progress'; deltaInside: number; deltaGenerated: number }
+  | {
+      type: 'progress';
+      deltaInside: number;
+      deltaGenerated: number;
+      /** When this batch started and ended, on the worker's own performance.now() clock. */
+      batchStartMs: number;
+      batchEndMs: number;
+    }
   | { type: 'done' }
   | { type: 'error'; message: string };

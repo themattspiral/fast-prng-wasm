@@ -1,10 +1,10 @@
 /**
- * Zero-dependency static file server for the browser-umd example.
+ * A static file server for the browser-umd example, without any dependencies.
  *
- * Rooted at the repository root so the page's `../../dist/index.umd.js` reference
- * resolves. Opening index.html directly over file:// also works (the WASM is
- * inlined into the UMD bundle) — this server is just a convenience for those who
- * prefer http://localhost.
+ * It serves from the repository root, so that the page's `../../dist/index.umd.js`
+ * reference resolves. Opening index.html directly over file:// also works (the WASM
+ * is inlined into the UMD bundle), so this server is only here for those who prefer
+ * http://localhost.
  */
 
 import { createServer } from 'node:http';
@@ -27,7 +27,7 @@ const CONTENT_TYPES = {
 };
 
 const server = createServer(async (req, res) => {
-    // Strip the query string, then normalize to keep the resolved path inside the root.
+    // strip the query string, then normalize the path to keep it inside the root
     const requested = decodeURIComponent((req.url || '/').split('?')[0]);
     const relative = normalize(requested === '/' ? START_PATH : requested).replace(/^(\.\.[/\\])+/, '');
     const filePath = join(repoRoot, relative);

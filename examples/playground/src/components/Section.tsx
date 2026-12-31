@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 
 interface SectionProps {
-  /** Pillar marker shown in the badge, e.g. "①" or "⑤". */
+  /** Section number shown in the badge, e.g. "①" or "⑤". */
   badge: string;
   title: string;
-  /** One-line framing shown under the title. */
+  /** One line shown under the title. */
   tagline: string;
-  /** Longer supporting copy shown in the section header. */
+  /** Optional longer text shown in the section header. */
   children?: ReactNode;
   /** The interactive body of the section. */
   body: ReactNode;
-  /** Adds the muted "educational aside" treatment (used by the quality section). */
+  /** Uses the muted "aside" styling (for the quality section). */
   aside?: boolean;
 }
 

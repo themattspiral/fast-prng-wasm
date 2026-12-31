@@ -2,12 +2,10 @@ import { RandomGenerator, PRNGType, seed64Array } from 'fast-prng-wasm';
 import type { GeneratorDescriptor, GeneratorStream, StreamOptions } from './types';
 
 /**
- * seed64Array() always returns 8 seeds; each algorithm consumes only the first
- * `seedCount` it needs, so 8 is a safe superset for every library generator.
- * Passing a single `seed` makes the expansion deterministic (SplitMix64), which
- * is what lets the same seed reproduce the same stream.
+ * The most seeds that any library generator needs. Each algorithm only uses the
+ * first `seedCount` of them, so we can generate this many for every generator.
  */
-const MAX_SEEDS = 8;
+export const MAX_SEED_COUNT = 8;
 
 interface LibraryMeta {
   label: string;
@@ -24,17 +22,17 @@ const LIBRARY_META: Record<PRNGType, LibraryMeta> = {
   [PRNGType.Xoroshiro128Plus_SIMD]: {
     label: 'Xoroshiro128+ (SIMD)',
     simd: true,
-    note: 'The default where WASM SIMD is available; two lanes per step.',
+    note: 'The default where WASM SIMD is available; two values per step.',
   },
   [PRNGType.Xoshiro256Plus]: {
     label: 'Xoshiro256+',
     simd: false,
-    note: 'Larger 256-bit state, 2²⁵⁶ period — the most room for parallel streams.',
+    note: 'Larger 256-bit state, 2²⁵⁶ period. The most room for parallel streams.',
   },
   [PRNGType.Xoshiro256Plus_SIMD]: {
     label: 'Xoshiro256+ (SIMD)',
     simd: true,
-    note: 'SIMD Xoshiro256+; two lanes per step for the largest-period generator.',
+    note: 'SIMD Xoshiro256+; two values per step for the largest-period generator.',
   },
   [PRNGType.PCG]: {
     label: 'PCG (XSH RR)',
@@ -54,8 +52,10 @@ export const LIBRARY_ORDER: readonly PRNGType[] = [
 
 function createLibraryStream(prngType: PRNGType, descriptor: GeneratorDescriptor, options: StreamOptions): GeneratorStream {
   const seed = options.seed ?? null;
-  // A provided seed → deterministic 8-seed expansion; null → crypto entropy.
-  const seeds = seed64Array(MAX_SEEDS, seed);
+  // seed64Array() expands one seed into the full set with SplitMix64, so the same
+  // seed always gives the same seeds (and the same stream). With a null seed, it
+  // starts from a random one.
+  const seeds = seed64Array(MAX_SEED_COUNT, seed);
   const gen = new RandomGenerator(prngType, seeds, options.streamId ?? null, options.outputArraySize);
   return {
     descriptor,

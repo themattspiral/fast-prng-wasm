@@ -16,6 +16,7 @@ if (!isMainThread) {
         workerData.arrayFillSize
     );
 
+    // each worker reports at a slightly different batch size, so that their updates don't all arrive at the same time
     const workerBatchUpdateTriggerCount = 1020131 - (workerData.workerNumber * 3);
 
     let pointsGenerated = 0n;
@@ -26,9 +27,9 @@ if (!isMainThread) {
     // it doesn't return large volumes of random numbers back to the JS runtime
     if (workerData.batchMode === WorkerBatchMode.GeneratorBatch) {
         while (pointsGenerated < countData.pointCount) {
-            // Number of points we can test before refilling the array is the same as the
-            // worker batch report size, so generally we just use this. On the final run,
-            // the batch size may be smaller to complete the total number of remaining points
+            // Number of points we can test is the same as the worker batch report size,
+            // so generally we just use this. On the final run, the batch size may be
+            // smaller to complete the total number of remaining points
             const remainingPointsToTest = countData.pointCount - pointsGenerated;
             
             const pointTestCount = workerBatchUpdateTriggerCount < remainingPointsToTest

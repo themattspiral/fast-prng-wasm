@@ -9,8 +9,8 @@ import { useSeedState } from '../hooks/useSeedState';
 import { SeedControls } from './SeedControls';
 import { GeneratorSelect } from './GeneratorSelect';
 
-// Each key is a method on RandomGenerator; `float` is the only one Math.random
-// can answer, which is the whole point of this panel.
+// each key is a method on RandomGenerator. Math.random can only provide a `float`,
+// and this panel shows the two side by side.
 const FORMATS = [
   { key: 'int64', label: 'int64()', desc: '64-bit unsigned integer (bigint)' },
   { key: 'int53', label: 'int53()', desc: '53-bit integer (number)' },
@@ -28,7 +28,7 @@ function formatValue(key: FormatKey, gen: RandomGenerator): string {
     case 'int64': return gen.int64().toString();
     case 'int53': return gen.int53().toLocaleString();
     case 'int32': return gen.int32().toLocaleString();
-    // float / coord — show plenty of digits without runaway width.
+    // show float and coord with enough digits to compare, at a fixed width
     case 'float': return gen.float().toFixed(9);
     case 'coord': return gen.coord().toFixed(9);
   }
@@ -36,8 +36,8 @@ function formatValue(key: FormatKey, gen: RandomGenerator): string {
 
 export function FormatsPanel() {
   const seedState = useSeedState(DEFAULT_SEED);
-  // Start on the algorithm this runtime actually defaults to, so a non-SIMD
-  // runtime doesn't open on a SIMD type the guard would reject.
+  // start with this runtime's default algorithm, so that a runtime without SIMD
+  // doesn't start on a SIMD type (which would throw)
   const [descriptor, setDescriptor] = useState<GeneratorDescriptor>(() => libraryDescriptorFor(DEFAULT_PRNG_TYPE));
   const [libraryValues, setLibraryValues] = useState<Record<FormatKey, string>>();
   const [mathFloat, setMathFloat] = useState<string>();
@@ -77,8 +77,8 @@ export function FormatsPanel() {
     drawNext();
   }, [descriptor, drawNext, resolveSeed]);
 
-  // Build on mount and whenever the chosen generator changes (rebuild's identity
-  // changes only with `descriptor`, since its other deps are stable).
+  // rebuild on mount, and when the chosen generator changes. (rebuild's identity
+  // only changes with `descriptor` - its other dependencies are stable)
   useEffect(() => { rebuild(); }, [rebuild]);
 
   return (

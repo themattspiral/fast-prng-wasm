@@ -1,10 +1,11 @@
 import { RandomGenerator } from 'fast-prng-wasm';
 import type { PRNGType } from 'fast-prng-wasm';
 
-// One probe instance settles both facts below. The env-aware default resolves to
-// an *_SIMD type exactly when the runtime supports WebAssembly SIMD, so we let
-// the library's own guard decide rather than duplicating (and risking disagreeing
-// with) its detection. Computed once — support does not change within a session.
+// we create one default generator, and read both of the values below from it.
+// The library only picks a *_SIMD type by default when the runtime supports
+// WebAssembly SIMD, so this uses the library's own detection instead of duplicating
+// it (and potentially disagreeing with it). SIMD support doesn't change during a
+// session, so checking once is enough.
 const probe = new RandomGenerator();
 
 /** The algorithm `new RandomGenerator()` selects on this runtime. */

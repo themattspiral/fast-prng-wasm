@@ -1,6 +1,5 @@
 import { SIMD_SUPPORTED, DEFAULT_PRNG_TYPE } from '../generators/simd';
-
-const CORES = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 1 : 1;
+import { REPORTED_LOGICAL_CORE_COUNT } from '../util/cores';
 
 export function RuntimeBanner() {
   return (
@@ -17,7 +16,7 @@ export function RuntimeBanner() {
       </span>
       <span className="runtime__item">
         <span className="runtime__label">Logical cores</span>
-        <strong>{CORES}</strong>
+        <strong>{REPORTED_LOGICAL_CORE_COUNT ?? 'unknown'}</strong>
       </span>
     </div>
   );

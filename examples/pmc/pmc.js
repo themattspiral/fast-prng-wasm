@@ -13,7 +13,7 @@ import { WorkerBatchMode, WorkerSeedMode } from './enum.js';
  * Modify these parameters to change characteristics of the Monte Carlo simulation *
  * ******************************************************************************* */
 
-const TOTAL_POINT_COUNT = 10_000_000_000n;                // 1 Billion points
+const TOTAL_POINT_COUNT = 1_000_000_000n;                 // 1 Billion points
 const PRNG = PRNGType.Xoshiro256Plus_SIMD;
 const WORKER_BATCH_MODE = WorkerBatchMode.GeneratorBatch;
 const WORKER_COUNT = availableParallelism();            // use all CPU cores
@@ -36,16 +36,12 @@ const WORKER_PATH = join(__dirname, 'worker.js');
 const FOUR_BN = new BigNumber(4);
 
 const WORKERS = new Array(WORKER_COUNT);
-// const pointsPerWorker = Math.floor(TOTAL_POINT_COUNT / WORKER_COUNT);
 const pointsPerWorker = TOTAL_POINT_COUNT / BigInt(WORKER_COUNT);
 const pointsLastWorker = pointsPerWorker + (TOTAL_POINT_COUNT % BigInt(WORKER_COUNT));
 
 let consoleUpdateIntervalId = null;
 let totalPointsInCircle = 0n;
 let totalPointsGenerated = 0n;
-
-// a valid method of computing, but limited by JS 53-bit number
-const piSimple = () => 4 * totalPointsInCircle / totalPointsGenerated;
 
 // flexible precision
 const piPrecise = () => {
@@ -66,7 +62,7 @@ Point Count: ${TOTAL_POINT_COUNT.toLocaleString()}
 Batch Mode: ${WORKER_BATCH_MODE}
 `;
     WORKERS.forEach((wrk, idx) => {
-        status += `Worker ${idx}: ${wrk.pointsGenerated.toLocaleString()} / ${wrk.pointCount.toLocaleString()} | ${wrk.seedMode} ${wrk.jumpCount > 0 ? `(jumps: ${wrk.jumpCount})` : ''}\n`;
+        status += `Worker ${idx}: ${wrk.pointsGenerated.toLocaleString()} / ${wrk.pointCount.toLocaleString()} | ${wrk.seedMode}\n`;
     });
 
     status += `\n% Completed: ${(totalPointsGenerated * 100n / TOTAL_POINT_COUNT)}%`;

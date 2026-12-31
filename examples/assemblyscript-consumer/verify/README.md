@@ -1,40 +1,44 @@
-# verify/ — showing our work
+# verify/ - showing our work
 
 The demo in this example computes a bootstrap **standard error**, a **percentile**
 confidence interval, and a **BCa** (bias-corrected and accelerated) interval for the
-LSAT–GPA correlation — entirely in AssemblyScript/WASM. BCa in particular is not
-trivial: it needs a normal CDF and its inverse plus a jackknife, all implemented from
-scratch in `../assembly/main.ts`. So how do we know those numbers are right?
+LSAT-GPA correlation, entirely in AssemblyScript/WASM. BCa in particular isn't
+trivial. It needs a normal CDF and its inverse, plus a jackknife, and all of those are
+implemented from scratch in `../assembly/main.ts`. So how do we know those numbers are
+right?
 
-This folder answers that: it recomputes the same statistics **independently** and
+This folder answers that. It recomputes the same statistics **independently** and
 checks that the demo agrees.
 
 ## The two pieces
 
-- **`oracle.py`** — an independent reference, Python standard library only. It is
-  independent in three ways that matter:
-  - a **different language** (Python, not AssemblyScript);
-  - a **different normal CDF / inverse** — `statistics.NormalDist`, a different
-    rational approximation than the demo's Acklam / Zelen–Severo code;
-  - a **different RNG** — Python's `random`, not this library's generators.
+- **`oracle.py`** - an independent reference that only uses the Python standard
+  library. It's independent in three ways:
+  - a **different language** (Python, not AssemblyScript)
+  - a **different normal CDF / inverse** (`statistics.NormalDist`, which is a different
+    rational approximation from the demo's Acklam / Zelen-Severo code)
+  - a **different RNG** (Python's `random`, not this library's generators)
 
-  Because nothing is shared with the demo, agreement is real evidence rather than two
-  copies of the same possible mistake.
+  The oracle doesn't share any code with the demo, so when the two agree it's real
+  evidence, and not the same mistake made twice.
 
-- **`verify.mjs`** — instantiates the compiled WASM, runs the bootstrap with both
+- **`verify.mjs`** - instantiates the compiled WASM, runs the bootstrap with both
   generators **through the demo's public exports only**, runs `oracle.py`, and
-  compares. It adds no test-only hooks to the demo; the full pipeline exercises the
-  normal functions, the type-7 quantile, and the jackknife internally, so end-to-end
-  agreement validates all of them.
+  compares the two. It doesn't add any test-only hooks to the demo. The full bootstrap
+  uses the normal functions, the type-7 quantile, and the jackknife internally, so
+  when the end results agree, all of them are validated.
 
 ## What gets checked
 
-- **Deterministic (exact match):** the observed correlation (`0.7763745`) and the
-  jackknife acceleration (`a = −0.075672`) depend only on the 15 data points, so they
-  must match essentially exactly. These are the strongest checks.
+- **Deterministic (exact match):** the observed correlation (`0.7763745`) depends only
+  on the 15 data points, so it must match essentially exactly. This is the strongest
+  check.
+- **Deterministic (checked indirectly):** the jackknife acceleration (`a = -0.075672`)
+  also depends only on the data, but the demo doesn't export it, so it isn't compared
+  directly. The BCa endpoints depend on it, and those are compared (see below).
 - **Monte Carlo (within tolerance):** the standard error and the interval endpoints
   are estimates from random resampling. The demo and the oracle use different RNGs, so
-  they agree only within sampling noise — the tolerances in `verify.mjs` account for
+  they only agree within sampling noise, and the tolerances in `verify.mjs` account for
   that.
 
 ## Running it
@@ -53,11 +57,10 @@ python3 verify/oracle.py            # or: python3 verify/oracle.py <resamples>
 
 ## Notes
 
-- **Requires `python3`** (standard library only — no numpy/scipy/R).
+- **Requires `python3`** (standard library only, without numpy/scipy/R).
 - **Not part of CI or `npm start`.** It runs two large bootstraps and depends on
-  python3, and its Monte Carlo comparisons are tolerance-based; that belongs in a
-  manual "show our work" check, not the example's smoke test.
+  python3, and its Monte Carlo comparisons are based on tolerances. That fits a
+  manual "show our work" check better than the example's smoke test.
 - To validate the AS normal functions / quantile / jackknife **one at a time**,
-  temporarily export them from `main.ts` and compare against the anchors `oracle.py`
-  prints (`invcdf(0.975)`, `cdf(1)`, `type7([0..9], 0.025)`). That is how they were
-  checked during development; the temporary exports are removed from the shipped demo.
+  temporarily export them from `main.ts` and compare against the anchor values in
+  `oracle.py`'s `--json` output (`invcdf_0.975`, `cdf_1`, `type7_0..9_0.025`).

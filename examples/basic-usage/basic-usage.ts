@@ -1,9 +1,8 @@
 /**
  * basic-usage - Getting Started with fast-prng-wasm
  *
- * This example demonstrates the core features of the fast-prng-wasm library.
- * Each section builds on the previous one to help you understand how to use
- * high-quality PRNGs in your projects.
+ * This example walks through the core features of the fast-prng-wasm library,
+ * one section at a time.
  *
  * Run: npm start
  */
@@ -23,14 +22,14 @@ const section = (title: string) => {
 
 section('1. BASIC GENERATION - Getting Started');
 
-// Create a generator with default settings
-// (Xoroshiro128Plus_SIMD, automatically seeded)
+// create a generator with default settings (automatically seeded, and it uses
+// Xoroshiro128Plus_SIMD when WASM SIMD is available)
 const gen = new RandomGenerator();
 
 console.log(`Created generator: ${gen.prngType}`);
 console.log(`Seed count required: ${gen.seedCount}\n`);
 
-// Generate different types of random values
+// generate a random value in each of the available formats
 console.log('Random 64-bit integer (bigint):    ', gen.int64());
 console.log('Random 53-bit integer (number):    ', gen.int53());
 console.log('Random 32-bit integer (number):    ', gen.int32());
@@ -44,23 +43,21 @@ console.log('Random coord (number) in [-1, 1):  ', gen.coord());
 
 section('2. ARRAY GENERATION - Bulk Operations');
 
-// Generate random numbers in bulk using array methods
-// For bulk generation, this is much faster than calling gen.float() in a loop!
-//
-// For a detailed explanation of why array methods are several times faster, see:
-// README.md "Understanding Performance: Why Array Methods Are Faster"
+// generate random numbers in bulk with the array methods. This is much faster
+// than calling gen.float() in a loop. For an explanation of why, see
+// "Understanding Performance: Why Array Methods Are Faster" in README.md
 
 console.log('>> Performance Comparison: Bulk Generation (100 million numbers)\n');
 
-// Method 1: Generate 100 million numbers using array method
+// method 1 - generate 100 million numbers with the array method
 const arrayGen = new RandomGenerator();
 const arrayStart = performance.now();
 let arraySum = 0;
 
-// 100,000 calls × 1000 results per call = 100M numbers
-// Note: Array sizes > 1000 provide no performance benefit
+// 100,000 calls * 1000 numbers per call = 100M numbers
+// note: array sizes larger than 1000 give little further benefit (see README.md)
 for (let i = 0; i < 100000; i++) {
-    const batch = arrayGen.floatArray(); // Default size is 1000
+    const batch = arrayGen.floatArray(); // 1000 numbers by default
     // summing the results consumes values without the memory overhead of
     // holding onto every one, and prevents elimination optimizations
     for (let j = 0; j < batch.length; j++) {
@@ -70,7 +67,7 @@ for (let i = 0; i < 100000; i++) {
 
 const arrayEnd = performance.now();
 
-// Method 2: Generate 100 million numbers using individual calls
+// method 2 - generate 100 million numbers with individual calls
 const loopGen = new RandomGenerator();
 const loopStart = performance.now();
 let loopSum = 0;
@@ -81,7 +78,7 @@ for (let i = 0; i < 100000000; i++) {
     loopSum += loopGen.float();
 }
 
-// Perf Results
+// perf results
 const loopTime = performance.now() - loopStart;
 console.log(`Loop method (100M calls):     ${loopTime.toFixed(2)}ms`);
 
@@ -90,7 +87,7 @@ console.log(`Array method (100K calls):    ${arrayTime.toFixed(2)}ms`);
 console.log(`→ For bulk generation, array method is ~${(loopTime / arrayTime).toFixed(1)}x faster!`);
 console.log('→ Speedup increases with scale due to reduced WASM boundary crossing overhead\n');
 
-// IMPORTANT ⚠️: Understanding buffer reuse
+// important ⚠️ - the array methods reuse the same buffer
 console.log('>> *IMPORTANT*: Array buffer reuse behavior\n');
 
 const testGen = new RandomGenerator();
@@ -98,14 +95,14 @@ const array1 = testGen.floatArray();
 const firstValue = array1[0];
 console.log('array1[0]:', firstValue.toFixed(10));
 
-const array2 = testGen.floatArray(); // Refills the SAME buffer
+const array2 = testGen.floatArray(); // refills the *same* buffer
 console.log('array2[0]:', array2[0].toFixed(10));
 console.log('array1[0]:', array1[0].toFixed(10), '(changed!)');
 
 console.log('\narray1 === array2:', array1 === array2);
 console.log('→ The buffer is reused for performance!\n');
 
-// Stream Consistency
+// stream consistency
 console.log('>> Stream Consistency: Arrays and single calls produce the same stream\n');
 
 const streamSeeds = [99999n, 88888n];
@@ -117,10 +114,10 @@ for (let i = 0; i < 10; i++) {
     singleValues.push(streamGen1.float());
 }
 
-// Get 10 values using floatArray()
+// get 10 values using floatArray()
 const arrayValues = Array.from(streamGen2.floatArray().slice(0, 10));
 
-// Compare
+// compare
 console.log('First 5 from float():     ', singleValues.slice(0, 5).map(n => n.toFixed(8)).join(', '));
 console.log('First 5 from floatArray():', arrayValues.slice(0, 5).map(n => n.toFixed(8)).join(', '));
 
@@ -137,7 +134,7 @@ section('3. SEEDING FOR REPRODUCIBILITY');
 
 console.log('>> Manual seeding produces identical sequences\n');
 
-// Create two generators with the same seeds
+// create two generators with the same seeds
 const seeds = [12345n, 67890n];
 const seededGen1 = new RandomGenerator(PRNGType.Xoroshiro128Plus, seeds);
 const seededGen2 = new RandomGenerator(PRNGType.Xoroshiro128Plus, seeds);
@@ -155,7 +152,7 @@ for (let i = 0; i < 5; i++) {
 console.log('\n→ Both generators produce identical sequences!');
 console.log('→ Useful for reproducible testing and debugging\n');
 
-// You can also generate seeds programmatically
+// seeds can also be generated with seed64Array()
 console.log('>> Use seed64Array() to generate quality seeds:');
 const autoSeeds = seed64Array(2);
 console.log('Generated seeds:', autoSeeds);
@@ -169,11 +166,11 @@ section('4. COORDINATE GENERATION - Monte Carlo Basics');
 
 console.log('Estimating π using random coordinates in [-1, 1)\n');
 
-// Generate random (x,y) coordinate pairs and count how many fall inside unit circle
-// Points inside circle / total points ≈ π/4, so π ≈ 4 × (inside/total)
+// generate random (x, y) points and count how many fall inside the unit circle.
+// (points inside / total points) is about pi / 4, so pi is about 4 * (inside / total)
 
-// Method 1: Using built-in batch test
-// Fastest because there is very little boundary crossing and all calc is in WASM
+// method 1 - the built-in batch test.
+// This is the fastest, because the whole calculation runs in WASM from a single call
 console.log('Method 1: Built-in batchTestUnitCirclePoints()\n');
 
 const mcGen1 = new RandomGenerator();
@@ -192,7 +189,7 @@ console.log(`Estimated π: ${piEstimate1.toFixed(10)}`);
 console.log(`Actual π:    ${Math.PI.toFixed(10)}`);
 console.log(`Error:       ${error1.toFixed(10)}`);
 
-// Method 2: Using coordArray() for manual testing (more flexible)
+// method 2 - coordArray(), and testing the points ourselves (more flexible)
 console.log('\nMethod 2: Using coordArray() for manual testing\n');
 
 const mcGen2 = new RandomGenerator();
@@ -200,17 +197,17 @@ let insideCircle2 = 0;
 
 const mc2Start = performance.now();
 
-// Generate coordinates in batches and test manually
-// NOTE: coordArray() returns individual coordinates, not (x,y) pairs
-// So we need 2 coordinates per point = 2M total coordinates for 1M points
-const coordsPerBatch = 1000; // Default array size
+// generate coordinates in batches and test them here.
+// note: coordArray() returns individual coordinates, not (x, y) pairs, so we
+// need 2 coordinates for every point
+const coordsPerBatch = 1000; // the default array size
 const coordsNeeded = numPoints * 2; // 2 coordinates per point
 const numBatches = coordsNeeded / coordsPerBatch;
 
 for (let batch = 0; batch < numBatches; batch++) {
-    const coords = mcGen2.coordArray(); // Get 1000 coords in [-1, 1)
+    const coords = mcGen2.coordArray(); // coordsPerBatch coords in [-1, 1)
 
-    // Test pairs of coordinates (x, y) for circle inclusion
+    // test each (x, y) pair to see if it's inside the circle
     for (let i = 0; i < coords.length; i += 2) {
         const x = coords[i];
         const y = coords[i + 1];
@@ -240,22 +237,21 @@ section('5. PRACTICAL EXAMPLE - Dice Simulator');
 
 console.log('>> Rolling a 6-sided die 60,000 times\n');
 
-// This demonstrates mapping random floats to integer ranges
+// maps random floats to an integer range
 const diceGen = new RandomGenerator();
 const rolls = 60000;
-const faces = [0, 0, 0, 0, 0, 0]; // Count for faces 1-6
+const faces = [0, 0, 0, 0, 0, 0]; // count for each face (1-6)
 
-// Roll the dice!
+// roll the dice!
 for (let i = 0; i < rolls; i++) {
-    // Map [0, 1) to [1, 6]
-    // Note: Using Math.floor(float * 6) slightly favors lower values due to
-    // floating-point precision, but the bias is negligible for many purposes.
-    // For cryptographic or high-precision needs, use a rejection sampling method.
+    // map [0, 1) to [1, 6]
+    // note: this has a very small bias, which is negligible for most purposes.
+    // For an exactly uniform result, use rejection sampling.
     const face = Math.floor(diceGen.float() * 6) + 1;
     faces[face - 1]++;
 }
 
-// Display results as ASCII bar chart
+// display the results as an ASCII bar chart
 console.log('Distribution of dice rolls:\n');
 const maxCount = Math.max(...faces);
 const barWidth = 50;

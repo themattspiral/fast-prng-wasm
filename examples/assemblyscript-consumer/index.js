@@ -1,15 +1,15 @@
 /**
  * assemblyscript-consumer - JS runner
  *
- * Instantiates the WASM compiled from assembly/main.ts and drives its bootstrap
- * with two generators. Uses the plain WebAssembly API (no loader): the module
- * computes everything in WASM and exposes results through scalar getters, so no
- * array marshalling is required.
+ * Instantiates the WASM compiled from assembly/main.ts and runs its bootstrap with
+ * two generators. This uses the plain WebAssembly API, without a loader. The module
+ * computes everything in WASM and returns the results through getters (one number
+ * each), so arrays don't have to be passed between JS and WASM.
  *
- * The runner's one job beyond driving the run is seeding: it supplies the module a
- * host randomness source (`env.nextSeed`) — high-quality 64-bit values the AS code
- * pulls to seed each generator. WASM has no ambient randomness, so this hop has to
- * come from the host; everything else stays in AssemblyScript.
+ * The runner also provides the module's source of randomness (`env.nextSeed`). It
+ * returns high-quality 64-bit values, which the AssemblyScript code uses to seed
+ * each generator. WASM doesn't have its own source of randomness, so the seed values
+ * have to come from the host. Everything else is done in AssemblyScript.
  *
  * Build the WASM first (see README):  npm run build
  * Then run:                           npm start   (or: node index.js [resamples])
@@ -23,13 +23,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const wasmPath = join(here, 'build', 'release.wasm');
 
 /**
- * One fresh, high-quality unsigned 64-bit seed. This mirrors the library's own
- * src/seeds.ts: cryptographic randomness when available (Node 15+, all browsers),
- * with a timing + Math.random() fallback for older environments. It deliberately
- * does NOT expand a single seed via SplitMix64 — this example shows passing raw
- * high-quality entropy straight into the WASM generators. (The library's JS
- * seed64Array() layers SplitMix64 on top; a later revision of this example will
- * show that expansion ported to AssemblyScript.)
+ * Returns a new high-quality unsigned 64-bit seed. This works the same way as the
+ * library's own src/seeds.ts. It uses cryptographic randomness when available (Node
+ * 15+, all browsers), and falls back to timing sources and Math.random() in older
+ * environments.
+ *
+ * It deliberately does *not* expand a single seed with SplitMix64 (as the library's
+ * JS seed64Array() does). This example passes each random value directly to the WASM
+ * generators as a seed.
  */
 function seed64() {
     if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
@@ -37,7 +38,7 @@ function seed64() {
         crypto.getRandomValues(parts);
         return (BigInt(parts[0]) << 32n) | BigInt(parts[1]);
     }
-    // Fallback: combine timing sources with Math.random(), same as src/seeds.ts.
+    // fallback - combine timing sources with Math.random(), the same as src/seeds.ts
     const seed32 = () => {
         let entropy = Date.now();
         if (typeof performance !== 'undefined' && performance.now) {
@@ -57,9 +58,9 @@ try {
     process.exit(1);
 }
 
-// The AS module seeds its generators from `env.nextSeed` in its start function,
-// during instantiation. `env.abort` surfaces AssemblyScript runtime errors as JS
-// errors. No other imports are needed.
+// the AssemblyScript module seeds its generators from `env.nextSeed` in its start
+// function, during instantiation. `env.abort` turns AssemblyScript runtime errors
+// into JS errors. The module doesn't need any other imports.
 const { instance } = await WebAssembly.instantiate(wasmBytes, {
     env: {
         nextSeed: () => seed64(),
@@ -76,8 +77,8 @@ const {
     validReplicates, sampleSize,
 } = instance.exports;
 
-// Number of bootstrap resamples per generator. A few thousand already gives a
-// stable interval; the large default mainly exercises the generators' throughput.
+// number of bootstrap resamples for each generator. A few thousand is already enough
+// for a stable interval, so the large default is mostly there to exercise the generators
 const resamples = Number(process.argv[2]) || 1_000_000;
 const n = sampleSize();
 const drawsPer = resamples * n;
@@ -89,7 +90,7 @@ console.log(
     'A bootstrap asks: given a small sample, how sure can we be about a number\n' +
     'computed from it? It re-draws the sample with replacement many times and\n' +
     'recomputes the number each time; the spread of those answers is the uncertainty.\n' +
-    'This runs entirely in WASM — only the final numbers cross back to JS.\n'
+    'This runs entirely in WASM, and only the final numbers are passed back to JS.\n'
 );
 
 console.log(`Data:     ${n} US law schools, each an (LSAT score, GPA) pair.`);
@@ -98,13 +99,13 @@ console.log('Question: how strong is the LSAT-GPA correlation, and how uncertain
 console.log(`Observed correlation r = ${observedCorrelation().toFixed(4)}   (a fixed property of the ${n} data points)\n`);
 
 console.log(
-    `Resampling ${resamples.toLocaleString()} times per generator — ${n} index draws each, so\n` +
-    `${drawsPer.toLocaleString()} random draws per generator. Every draw picks one of the ${n}\n` +
-    'schools; the generators are uniform with no low-order-bit patterning (they pass\n' +
-    'BigCrush and PractRand), so no school is favored and the spread is unbiased.\n'
+    `Resampling ${resamples.toLocaleString()} times per generator, with ${n} index draws each. That is\n` +
+    `${drawsPer.toLocaleString()} random draws per generator, and every draw picks one of the\n` +
+    `${n} schools. The generators are uniform (they pass BigCrush and PractRand), so no\n` +
+    'school is favored and the spread is unbiased.\n'
 );
 
-// Run each generator, timing just the WASM bootstrap call, and collect a table row.
+// run each generator, timing only the WASM bootstrap call, and collect a row for the table
 const rows = [];
 for (const [name, run] of [['Xoroshiro128+', runXoroshiro128Plus], ['PCG', runPCG]]) {
     const start = process.hrtime.bigint();
@@ -140,8 +141,7 @@ console.log(
 
 console.log(
     'Both generators land on the same answer, as quality generators should. The time\n' +
-    'column is a rough, this-machine cost — not a benchmark; the library has a separate\n' +
-    'benchmark suite for rigorous throughput.\n'
+    'column is a rough cost on this machine, not a benchmark.\n'
 );
 
 console.log(

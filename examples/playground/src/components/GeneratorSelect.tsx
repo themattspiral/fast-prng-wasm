@@ -22,6 +22,7 @@ export function GeneratorSelect({ label, options, value, onChange }: GeneratorSe
           <option key={d.id} value={d.id}>{d.label}</option>
         ))}
       </select>
+      <span className="control__note">{value.note}</span>
     </label>
   );
 }

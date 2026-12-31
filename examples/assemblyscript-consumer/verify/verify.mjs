@@ -1,22 +1,23 @@
 /**
- * verify.mjs - cross-check the AssemblyScript bootstrap demo against an independent
+ * verify.mjs - cross-checks the AssemblyScript bootstrap demo against an independent
  * reference.
  *
- * This is the demo's "show our work": it instantiates the compiled WASM
+ * This is how the demo shows its work. It instantiates the compiled WASM
  * (../build/release.wasm), runs the bootstrap with both generators through the
- * demo's public exports, and compares the results to oracle.py — a completely
- * independent Python-stdlib implementation (different language, different normal
- * CDF/inverse, different RNG). See oracle.py for why that independence matters.
+ * demo's public exports, and compares the results to oracle.py. The oracle is a
+ * completely independent implementation that only uses the Python standard library
+ * (a different language, a different normal CDF/inverse, and a different RNG).
+ * See oracle.py for why that independence matters.
  *
- * It only uses the demo's shipped exports (runXoroshiro128Plus / runPCG and the
- * scalar getters); it deliberately does not add test-only hooks to the demo. The
- * full bootstrap pipeline runs the normal functions, the type-7 quantile, and the
- * jackknife internally, so end-to-end agreement validates all of them. (To check
- * those pieces one at a time, temporarily export them from main.ts and compare to
- * oracle.py's anchors — that is how they were validated during development.)
+ * It only uses the exports that the demo already has (runXoroshiro128Plus / runPCG
+ * and the getters), and deliberately doesn't add test-only hooks to the demo. The
+ * full bootstrap uses the normal functions, the type-7 quantile, and the jackknife
+ * internally, so when the end results agree, all of them are validated. (To check
+ * those pieces one at a time, temporarily export them from main.ts and compare
+ * them to the anchor values in oracle.py's --json output)
  *
- * NOT part of CI or `npm start` — it needs python3 and runs two large bootstraps.
- * Run it by hand after building:
+ * This is *not* part of CI or `npm start`, because it needs python3 and runs two
+ * large bootstraps. Run it by hand after building:
  *     npm run build            # from the example root, produces build/release.wasm
  *     node verify/verify.mjs   # optional: node verify/verify.mjs <resamples>
  */
@@ -30,18 +31,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const wasmPath = join(here, '..', 'build', 'release.wasm');
 const oraclePath = join(here, 'oracle.py');
 
-// Resamples per generator. Matched between the WASM run and the oracle so their
-// Monte Carlo error is comparable; the deterministic checks don't depend on it.
+// resamples per generator. The WASM run and the oracle use the same number, so that
+// their Monte Carlo errors are comparable. (The deterministic check doesn't depend on it)
 const resamples = Number(process.argv[2]) || 500_000;
 
-// Tolerances. The observed correlation and acceleration are deterministic (exact
-// match); the standard error and interval endpoints are Monte Carlo estimates from
-// two different RNGs, so they only agree within sampling noise.
+// tolerances. The observed correlation is deterministic, so it has to match
+// (almost) exactly. The standard error and the interval endpoints are Monte Carlo
+// estimates from two different RNGs, so they only agree within sampling noise.
 const EXACT_TOL = 1e-5;
 const SE_TOL = 0.01;
 const ENDPOINT_TOL = 0.02;
 
-// Same high-quality seeding the demo's runner uses: raw crypto entropy per call.
+// the same seeding as the demo's runner - a crypto random value for each call
 function seed64() {
     const parts = new Uint32Array(2);
     crypto.getRandomValues(parts);
@@ -81,7 +82,7 @@ const record = (label, got, want, tol, kind) => {
     checks.push({ label, got, want, tol, kind, pass });
 };
 
-// Run each generator through the public exports and gather its reported statistics.
+// runs a generator through the public exports, and returns the statistics it reports
 function runGenerator(name, run) {
     run(resamples);
     return {
