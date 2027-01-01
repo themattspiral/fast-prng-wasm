@@ -10,7 +10,7 @@
     "start": "node pmc"
   },
   "dependencies": {
-    "bignumber.js": "^9.1.2",
+    "bignumber.js": "^11.2.0",
     "fast-prng-wasm": "file:../.."
   }
 }
