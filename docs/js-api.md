@@ -37,7 +37,8 @@ new RandomGenerator(
    prngType?, 
    seeds?, 
    uniqueStreamId?, 
-   outputArraySize?): RandomGenerator;
+   outputArraySize?
+): RandomGenerator;
 ```
 
 Creates a WASM pseudo random number generator.
@@ -181,7 +182,7 @@ Useful for Monte Carlo simulation.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -251,7 +252,7 @@ Useful for Monte Carlo simulation.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -312,7 +313,7 @@ Array size is set when generator is created.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -368,7 +369,7 @@ Array size is set when generator is created.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -427,7 +428,7 @@ Array size is set when generator is created.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -483,7 +484,7 @@ Array size is set when generator is created.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `copy` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
+| `copy?` | `boolean` | `false` | If true, returns a copy of the buffer. If false (default), returns the reused WASM memory view for performance. Default: false. |
 
 ###### Returns
 
@@ -531,7 +532,7 @@ new SplitMix64(seed?): SplitMix64;
 
 | Parameter | Type | Default value |
 | ------ | ------ | ------ |
-| `seed` | `number` \| `bigint` \| `null` | `null` |
+| `seed?` | `number` \| `bigint` \| `null` | `null` |
 
 ###### Returns
 
@@ -570,8 +571,8 @@ the other generators in this library.
 
 | Parameter | Type | Default value | Description |
 | ------ | ------ | ------ | ------ |
-| `count` | `number` | `8` | Number of random seeds to generate. |
-| `seed` | `number` \| `bigint` \| `null` | `null` | Seed for SplitMix64 generator initialization. If not provided, will auto-seed using crypto.getRandomValues() when available (all modern browsers and Node.js 15+), falling back to a combination of timing sources and Math.random() in older environments. |
+| `count?` | `number` | `8` | Number of random seeds to generate. |
+| `seed?` | `number` \| `bigint` \| `null` | `null` | Seed for SplitMix64 generator initialization. If not provided, will auto-seed using crypto.getRandomValues() when available (all modern browsers and Node.js 15+), falling back to a combination of timing sources and Math.random() in older environments. |
 
 #### Returns
 

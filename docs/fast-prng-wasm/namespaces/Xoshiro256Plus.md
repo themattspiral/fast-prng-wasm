@@ -185,7 +185,8 @@ function setSeeds(
    a, 
    b, 
    c, 
-   d): void;
+   d
+): void;
 ```
 
 Initializes this generator's internal state with the provided random seeds.
