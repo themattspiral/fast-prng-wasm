@@ -14,13 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: ⬇️ Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🛠️ Set up Node.js for build
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: 'npm'
+          # No npm cache in a job that produces published files
+          # (see the version_and_release job's "Set up Node.js for publishing" step)
+          package-manager-cache: false
 
       - name: 📦 Install dependencies (CI)
         run: npm ci
@@ -54,10 +56,10 @@ jobs:
         node-version: ['20', '22', '24']
     steps:
       - name: ⬇️ Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🛠️ Set up Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -93,10 +95,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: ⬇️ Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: 🛠️ Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -140,16 +142,22 @@ jobs:
       id-token: write       # Trusted Publisher OIDC authentication for npm
     steps:
       - name: ⬇️ Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 
 
       - name: 🛠️ Set up Node.js for publishing
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
-          cache: 'npm'
+          # No npm cache in the job that can publish, nor in the build job whose
+          # output it publishes: a poisoned cache restored here could expose the
+          # publish credential (the OIDC token) to attacker-controlled code, and
+          # one restored there could reach the published files. Turned off
+          # explicitly because setup-node enables the cache on its own once
+          # package.json names a package manager.
+          package-manager-cache: false
 
       - name: 📦 Install dependencies (CI)
         run: npm ci
@@ -162,7 +170,7 @@ jobs:
       
       - name: 🚀 Run semantic-release
         id: semantic
-        uses: cycjimmy/semantic-release-action@v6
+        uses: cycjimmy/semantic-release-action@v8
         with:
           extra_plugins: |
             @semantic-release/npm@^13.1.5
@@ -191,15 +199,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: ⬇️ Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0    # full history and tags, for `git describe` below
 
       - name: 🛠️ Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
-          cache: 'npm'
+          # No npm cache in the job that deploys the site: a poisoned cache restored
+          # here could expose the Pages deployment credential (the OIDC token) to
+          # attacker-controlled code, or reach the deployed files
+          package-manager-cache: false
 
       - name: 📦 Install dependencies (CI)
         run: npm ci
@@ -217,13 +228,13 @@ jobs:
           npm ci && npm run build
 
       - name: 📄 Configure Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: ⬆️ Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: examples/playground/dist
 
       - name: 🚀 Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

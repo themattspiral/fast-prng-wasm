@@ -1,6 +1,6 @@
 import { defineConfig, defineProject } from 'vitest/config';
 import { createAssemblyScriptPool } from 'vitest-pool-assemblyscript/config';
-import { wasmInitStub } from './test/plugins/wasm-init-stub';
+import { wasmInitStub } from './test/plugins/wasm-init-stub.mts';
 
 export default defineConfig({
   test: {
